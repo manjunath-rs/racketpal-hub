@@ -60,18 +60,13 @@ NUXT_PUBLIC_GOOGLE_CLIENT_ID=""
 ## 2. Six-Phase Build Roadmap
 
 ### Phase 1: Monorepo Scaffold, Express 5 Core, Database & Tooling
-- [ ] Create `pnpm-workspace.yaml` (`apps/*`, `packages/*`) and root `package.json` with `dev`, `build`, `test`, and `typecheck` scripts while keeping `docs/` intact.
-- [ ] Scaffold `packages/shared` (`@racketpal/shared`) with Zod schemas (`zod`), TypeScript types, `pricing.ts`, and `whatsapp.ts`.
-- [ ] Scaffold `apps/api`:
-  - Core: `express` (v5), `cors`, `helmet`, `cookie-parser`, `express-rate-limit`, `dotenv`, `zod`, `tsx`
-  - Database: `drizzle-orm`, `pg`, `drizzle-kit`, `@types/pg`
-  - Auth & Uploads: `jsonwebtoken`, `bcryptjs` (or Node `crypto.scrypt`), `multer`, `file-type` (magic-byte MIME check), `google-auth-library`
-  - Jobs & Push: `node-cron`, `web-push`, `@aws-sdk/client-s3` (for S3/R2 prod storage)
-  - Testing: `vitest`, `supertest`, `@types/supertest`
-- [ ] Configure `apps/api/drizzle.config.ts`, `apps/api/src/db/index.ts`, and `apps/api/src/db/schema.ts` per [DATABASE.md](./DATABASE.md).
-- [ ] Spin up local PostgreSQL (`docker-compose.yml` with `postgres:16-alpine`) and run `pnpm --filter api db:generate` + `pnpm --filter api db:migrate`.
-- [ ] Scaffold `apps/web` (Nuxt 4 `app/` directory, Tailwind CSS, `lucide-vue-next`, `useApi.ts` composable pointing to `NUXT_PUBLIC_API_BASE_URL`).
-- [ ] Write & pass Vitest unit tests in `packages/shared/tests/` for `pricing.ts` and `whatsapp.ts`.
+- [x] Create root `package.json` (`npm workspaces`: `packages/*`, `apps/*`), `tsconfig.base.json`, and `docker-compose.yml` while keeping `docs/` intact.
+- [x] Scaffold `packages/shared` (`@racketpal/shared`) with Zod schemas (`zod`), TypeScript types, `pricing.ts`, and `whatsapp.ts`.
+- [x] Scaffold `apps/api` (Express 5, `cors`, `helmet`, `cookie-parser`, `express-rate-limit`, `dotenv`, `zod`, `drizzle-orm`, `pg`, `vitest`, `supertest`).
+- [x] Configure `apps/api/drizzle.config.ts`, `apps/api/src/db/index.ts`, and `apps/api/src/db/schema.ts` per [DATABASE.md](./DATABASE.md) and generate initial SQL migration (`npm run db:generate` -> `apps/api/drizzle/0000_*.sql`).
+- [ ] Configure `DATABASE_URL` in local `apps/api/.env` and apply initial migration (`npm run db:migrate`).
+- [x] Scaffold `apps/web` (Nuxt 4 `app/` directory, Tailwind CSS v4, `useApi.ts`, `useMoney.ts`, starter landing page).
+- [x] Write & pass Vitest unit tests (`packages/shared/tests/`) and Supertest API health/error tests (`apps/api/tests/`).
 
 ### Phase 2: Dual Auth (Web + Mobile), Profile, Friend Groups & Saved Courts Directory
 - [ ] Implement `/api/v1/auth/*` in `apps/api`: register, login, Google ID token verification, rotating refresh (`/refresh`), `/logout`, `/logout-all`, `/me`, `/claim-guest`.

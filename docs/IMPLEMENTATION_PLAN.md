@@ -20,7 +20,7 @@ Design and build **RacketPal**, a decoupled **Express 5 REST API + Nuxt 4 Web Ap
 
 | Area | Decision | Notes |
 | :--- | :--- | :--- |
-| **Monorepo** | `pnpm workspaces` (`apps/api`, `apps/web`, `packages/shared`) | Cleanly decouples backend for both Nuxt Web & future Mobile App (`apps/mobile`) |
+| **Monorepo** | `npm workspaces` (`packages/shared`, `apps/api`, `apps/web`) | Cleanly decouples backend for both Nuxt Web & future Mobile App (`apps/mobile`) |
 | **Backend API** | Standalone **Express 5 + TypeScript** (`/api/v1/*`) | Native async error forwarding, `helmet`, `cors`, `express-rate-limit`, `multer`, `node-cron` |
 | **Web Frontend** | **Nuxt 4** (`apps/web/app/`) + Vue 3 + Tailwind CSS | Mobile-first UI + SSR Open Graph previews on `/invite/[token]` |
 | **Database & ORM** | PostgreSQL 16 + Drizzle ORM (`apps/api/src/db/schema.ts`) | Works identically with local Docker Postgres, Supabase, or Neon |
@@ -65,12 +65,13 @@ Use this checklist to track progress from blueprint to production deployment. Ch
 - [x] AI Coding Agent Playbook (`docs/AGENTS.md`)
 
 ### Phase 1: Monorepo Scaffold, Express 5 Core, Database & Shared Pricing Engine
-- [ ] Initialize `pnpm-workspace.yaml` and root `package.json` (`apps/api`, `apps/web`, `packages/shared`) while preserving `docs/`
-- [ ] Scaffold `packages/shared` (`@racketpal/shared`): Zod schemas (auth, group, court, session, rsvp, payment), TypeScript types, `pricing.ts`, `whatsapp.ts`
-- [ ] Scaffold `apps/api`: Express 5 + TypeScript, `helmet`, `cors`, `cookie-parser`, `express-rate-limit`, Zod validation middleware, `AppError` + 4-arity `errorHandler`, `GET /api/v1/health`
-- [ ] Configure Drizzle ORM (`apps/api/drizzle.config.ts`, `apps/api/src/db/index.ts`, `apps/api/src/db/schema.ts`) + `docker-compose.yml` PostgreSQL 16 + initial migration
-- [ ] Scaffold `apps/web`: Nuxt 4 (`app/` directory), Tailwind CSS, typed `useApi.ts` client pointing to `NUXT_PUBLIC_API_BASE_URL`
-- [ ] Write & pass Vitest unit tests for `@racketpal/shared` (`pricing.ts` & `whatsapp.ts`)
+- [x] Initialize root `package.json` (`npm workspaces`: `packages/*`, `apps/*`), `tsconfig.base.json`, and `docker-compose.yml` while preserving `docs/`
+- [x] Scaffold `packages/shared` (`@racketpal/shared`): Zod schemas (auth, group, court, session, rsvp, payment), TypeScript types, `pricing.ts`, `whatsapp.ts`
+- [x] Scaffold `apps/api`: Express 5 + TypeScript, `helmet`, `cors`, `cookie-parser`, `express-rate-limit`, Zod validation middleware, `AppError` + 4-arity `errorHandler`, `GET /api/v1/health`
+- [x] Configure Drizzle ORM (`apps/api/drizzle.config.ts`, `apps/api/src/db/index.ts`, `apps/api/src/db/schema.ts`) + generate initial SQL migration (`apps/api/drizzle/0000_*.sql`)
+- [ ] Set local `DATABASE_URL` in `apps/api/.env` and run `npm run db:migrate` against PostgreSQL
+- [x] Scaffold `apps/web`: Nuxt 4 (`app/` directory), Tailwind CSS v4, typed `useApi.ts` client pointing to `NUXT_PUBLIC_API_BASE_URL`
+- [x] Write & pass Vitest unit tests (`@racketpal/shared`) and Supertest API core tests (`apps/api`)
 
 ### Phase 2: Dual Auth (Web + Mobile), Profile, Friend Groups & Saved Courts Directory
 - [ ] Implement Express JWT Access + Rotating Refresh Token auth (`apps/api/src/services/auth.service.ts` & `/api/v1/auth/*` incl. `/refresh`, `/logout-all`, `/google`, `/me`, `/claim-guest`)
@@ -108,5 +109,5 @@ Use this checklist to track progress from blueprint to production deployment. Ch
 - [ ] Implement `/api/v1/groups/:id/schedules/*` (with optional `court_id` & `court_count`) and `apps/api/src/services/recurring.service.ts`
 - [ ] Wire daily `node-cron` job (`apps/api/src/jobs/recurring.job.ts`) and `/api/v1/internal/cron/recurring` endpoint
 - [ ] Write & pass Playwright E2E suite (Saved Court -> Session -> Waitlist -> `+ Add Court` Promotion -> Receipt Upload -> Creator Approval -> Custom Discount)
-- [ ] Run `pnpm --filter api typecheck`, `pnpm --filter web typecheck`, `pnpm test`, `pnpm --filter web test:e2e`, and `pnpm build` cleanly
+- [ ] Run `npm run typecheck`, `npm test`, `npm run test:e2e -w apps/web`, and `npm run build` cleanly
 - [ ] Deploy production stack (Express API service + Nuxt Web app + Managed PostgreSQL + Private S3/R2 bucket + HTTPS + VAPID keys)

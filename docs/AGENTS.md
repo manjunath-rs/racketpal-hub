@@ -6,7 +6,7 @@ This file defines the engineering rules, domain invariants, monorepo layout, and
 
 ## 1. Project Overview & Source-of-Truth Docs
 
-**RacketPal** is a **pnpm workspaces monorepo** powering both web and future mobile clients:
+**RacketPal** is an **npm workspaces monorepo** powering both web and future mobile clients:
 - **`apps/api`**: Standalone **Express 5 + TypeScript** REST API (`/api/v1/*`) + **PostgreSQL 16 + Drizzle ORM**.
 - **`apps/web`**: **Nuxt 4** (Vue 3 + Tailwind CSS) mobile-first web app consuming `apps/api`.
 - **`packages/shared`**: `@racketpal/shared` (Zod schemas, TypeScript types, `pricing.ts`, `whatsapp.ts`).
@@ -42,7 +42,7 @@ Before making changes, consult the authoritative spec in `docs/`:
    - Store refresh tokens in `refresh_tokens` strictly as **SHA-256 hashes** (`token_hash`) and rotate on every `POST /api/v1/auth/refresh`.
 4. **Money Arithmetic & Migrations**:
    - **ALWAYS** store and calculate money in integer minor units (`*_minor`, e.g., `₹200.00` = `20000` paise). Never use floating-point numbers.
-   - Edit `apps/api/src/db/schema.ts` and generate SQL migrations via `pnpm --filter api db:generate`. Never drift schema without a migration in `apps/api/drizzle/`.
+   - Edit `apps/api/src/db/schema.ts` and generate SQL migrations via `npm run db:generate`. Never drift schema without a migration in `apps/api/drizzle/`.
 
 ---
 
@@ -73,35 +73,31 @@ Before making changes, consult the authoritative spec in `docs/`:
 
 ---
 
-## 4. Standard Workspace Commands (Once Scaffolded)
+## 4. Standard Workspace Commands
 
 ```bash
-# Start PostgreSQL (local Docker)
-docker compose up -d
-
 # Run Express API + Nuxt Web in parallel
-pnpm dev
+npm run dev
 
 # Run individually
-pnpm --filter api dev
-pnpm --filter web dev
+npm run dev:api
+npm run dev:web
 
 # Database migrations (Drizzle Kit inside apps/api)
-pnpm --filter api db:generate
-pnpm --filter api db:migrate
+npm run db:generate
+npm run db:migrate
 
-# Typechecking
-pnpm --filter api typecheck
-pnpm --filter web typecheck
+# Typechecking across all workspaces
+npm run typecheck
 
 # Unit tests (@racketpal/shared) & API integration tests (Supertest + Vitest)
-pnpm test
+npm test
 
-# Web E2E tests (Playwright)
-pnpm --filter web test:e2e
+# Web E2E tests (Playwright — Phase 6)
+npm run test:e2e -w apps/web
 
-# Production builds
-pnpm build
+# Production builds (shared -> api -> web)
+npm run build
 ```
 
 ---

@@ -2,7 +2,7 @@
 
 ## 1. High-Level Architecture
 
-RacketPal uses a **decoupled API-first architecture** inside a **pnpm workspaces monorepo**:
+RacketPal uses a **decoupled API-first architecture** inside an **npm workspaces monorepo**:
 - **`apps/api`**: Standalone **Express 5 + TypeScript** REST API (`/api/v1/*`) backed by **PostgreSQL 16 + Drizzle ORM**.
 - **`apps/web`**: **Nuxt 4** (Vue 3 + Tailwind CSS) mobile-first web application consuming `/api/v1/*`, with SSR for rich WhatsApp Open Graph link previews on `/invite/[token]`.
 - **`apps/mobile`** *(Future v2)*: Native mobile app (Expo / React Native or Flutter) consuming the exact same `/api/v1/*` API and `@racketpal/shared` contracts.
@@ -44,7 +44,7 @@ flowchart LR
 
 ---
 
-## 2. Monorepo Directory Layout (`pnpm workspaces`)
+## 2. Monorepo Directory Layout (`npm workspaces`)
 
 ```text
 racketpal/
@@ -158,9 +158,9 @@ racketpal/
 │       └── package.json
 │
 ├── docs/                                 # Complete specification & blueprint suite (this folder)
-├── docker-compose.yml                    # Local PostgreSQL 16
-├── pnpm-workspace.yaml
-└── package.json
+├── docker-compose.yml                    # Optional local PostgreSQL 16
+├── tsconfig.base.json
+└── package.json                          # npm workspaces root
 ```
 
 ---

@@ -1,6 +1,6 @@
 # RacketPal — Documentation & Build Blueprint
 
-**RacketPal** is a mobile-first badminton session & payment tracker built as a **pnpm workspaces monorepo** featuring a standalone **Express 5 + TypeScript REST API (`/api/v1/*`)**, a **Nuxt 4** web app, and **PostgreSQL + Drizzle ORM**—so both the web app and a future native mobile app (Expo / React Native / Flutter) share the exact same backend API and validation package (`@racketpal/shared`).
+**RacketPal** is a mobile-first badminton session & payment tracker built as an **npm workspaces monorepo** featuring a standalone **Express 5 + TypeScript REST API (`/api/v1/*`)**, a **Nuxt 4** web app, and **PostgreSQL + Drizzle ORM**—so both the web app and a future native mobile app (Expo / React Native / Flutter) share the exact same backend API and validation package (`@racketpal/shared`).
 
 ---
 
@@ -42,7 +42,7 @@ All specification and build documents live in this `docs/` directory so the mono
 
 | Layer | Technology |
 | :--- | :--- |
-| **Monorepo** | `pnpm workspaces` (`apps/api`, `apps/web`, `packages/shared`, future `apps/mobile`) |
+| **Monorepo** | `npm workspaces` (`apps/api`, `apps/web`, `packages/shared`, future `apps/mobile`) |
 | **Backend API** | Standalone **Express 5 + TypeScript** (`/api/v1/*`), `helmet`, `cors`, `multer`, `node-cron` |
 | **Web Frontend** | **Nuxt 4** (`apps/web/app/`, Vue 3, Composition API, TypeScript, Tailwind CSS) |
 | **Database** | PostgreSQL 16+ (local Docker, Supabase, or Neon) |
