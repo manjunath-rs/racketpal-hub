@@ -1,4 +1,13 @@
 <script setup lang="ts">
+import {
+  CheckCircle2,
+  MapPin,
+  Receipt,
+  RefreshCw,
+  Users,
+  Wallet,
+} from 'lucide-vue-next'
+
 interface HealthResponse {
   status: string
   service: string
@@ -24,18 +33,22 @@ const { data: health, status, refresh } = await useAsyncData<HealthResponse | nu
 
 const features = [
   {
+    icon: MapPin,
     title: 'Saved Courts & Multi-Court Expansion',
     body: 'Save your favorite badminton courts with Google Maps links & hourly rates. Add an extra court mid-week when the waitlist fills up.',
   },
   {
+    icon: Users,
     title: 'Fixed Cap & Automatic FIFO Waitlist',
     body: 'Lock exact player limits per court. Extra friends queue automatically and get instant notifications when a spot opens.',
   },
   {
+    icon: Wallet,
     title: 'Flexible Splits & Custom Adjustments',
     body: `Split court + shuttle fees equally or set fixed fees like ${format(20000)}, with custom discounts for shuttle contributors or guest fees.`,
   },
   {
+    icon: Receipt,
     title: 'Manual Payment Proof & One-Tap Approval',
     body: 'Friends pay via UPI/bank/cash, click "I Paid" with receipt screenshot & Ref ID, and organizers approve or reject in one tap.',
   },
@@ -44,64 +57,84 @@ const features = [
 
 <template>
   <div class="space-y-6">
-    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-            Express 5 API + Nuxt 4 Web
+    <AppCard>
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="max-w-xl">
+          <p class="text-xs font-semibold uppercase tracking-wider text-brand-400">
+            Express 5 API • Nuxt 4 • Tailwind CSS v4
           </p>
-          <h1 class="mt-1 text-2xl font-bold text-white sm:text-3xl">
+          <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
             Organize badminton games without the group-chat chaos.
           </h1>
+          <p class="mt-2 text-sm text-slate-400">
+            Create friend groups, save courts, enforce player limits with an automatic waitlist, and verify every UPI or cash payment in one place.
+          </p>
         </div>
-        <button
-          type="button"
-          class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-emerald-500/50 hover:text-white"
+
+        <AppButton
+          variant="secondary"
+          size="sm"
+          :loading="status === 'pending'"
           @click="() => refresh()"
         >
+          <RefreshCw class="h-3.5 w-3.5" />
           Check API Health
-        </button>
+        </AppButton>
       </div>
 
-      <div class="mt-5 flex flex-wrap items-center gap-3 text-xs">
-        <span class="rounded-lg bg-slate-950 px-3 py-1.5 font-mono text-slate-400">
+      <div class="mt-5 flex flex-wrap items-center gap-2.5 text-xs">
+        <span class="rounded-lg bg-surface-950 px-3 py-1.5 font-mono text-slate-400 ring-1 ring-slate-800">
           API: {{ baseURL }}
         </span>
-        <span
+        <StatusBadge
           v-if="health?.status === 'ok'"
-          class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 py-1.5 font-medium text-emerald-300 ring-1 ring-emerald-500/30"
-        >
-          <span class="h-2 w-2 rounded-full bg-emerald-400" />
-          API Online • DB: {{ health.db }}
-        </span>
-        <span
+          status="open"
+          :label="`API Online • DB: ${health.db}`"
+        />
+        <StatusBadge
           v-else-if="status === 'pending'"
-          class="rounded-lg bg-amber-500/15 px-3 py-1.5 font-medium text-amber-300"
-        >
-          Checking API...
-        </span>
-        <span
+          status="pending_approval"
+          label="Checking API..."
+        />
+        <StatusBadge
           v-else
-          class="rounded-lg bg-rose-500/15 px-3 py-1.5 font-medium text-rose-300 ring-1 ring-rose-500/30"
-        >
-          API Offline (start with npm run dev:api)
-        </span>
+          status="unpaid"
+          label="API Offline (run npm run dev:api)"
+        />
       </div>
-    </section>
+
+      <template #footer>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+          <CheckCircle2 class="h-4 w-4 text-brand-400" />
+          <span>Semantic status preview:</span>
+          <StatusBadge status="going" />
+          <StatusBadge status="waitlist" />
+          <StatusBadge status="paid" />
+          <StatusBadge status="pending_approval" />
+          <StatusBadge status="unpaid" />
+          <StatusBadge status="refund_due" />
+        </div>
+      </template>
+    </AppCard>
 
     <section class="grid gap-4 sm:grid-cols-2">
-      <article
-        v-for="item in features"
-        :key="item.title"
-        class="rounded-2xl border border-slate-800 bg-slate-900/40 p-5"
-      >
-        <h2 class="text-base font-semibold text-white">
-          {{ item.title }}
-        </h2>
-        <p class="mt-2 text-sm leading-relaxed text-slate-400">
-          {{ item.body }}
-        </p>
-      </article>
+      <AppCard v-for="item in features" :key="item.title">
+        <div class="flex items-start gap-3.5">
+          <span
+            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-400 ring-1 ring-brand-500/25"
+          >
+            <component :is="item.icon" class="h-5 w-5" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold text-white">
+              {{ item.title }}
+            </h2>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-400">
+              {{ item.body }}
+            </p>
+          </div>
+        </div>
+      </AppCard>
     </section>
   </div>
 </template>

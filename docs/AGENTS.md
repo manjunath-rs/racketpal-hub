@@ -67,9 +67,10 @@ Before making changes, consult the authoritative spec in `docs/`:
    - Never save uploaded payment screenshots inside any public static folder.
    - Parse uploads with `multer` (`memoryStorage`), validate image MIME types using magic bytes (`image/jpeg`, `image/png`, `image/webp`), and enforce a `<= 5 MB` cap.
    - Serve receipts exclusively through `GET /api/v1/receipts/:submissionId` after verifying the caller is either the submitting participant or a session creator/group admin.
-6. **Public Invite SSR & Mobile-First UI**:
+6. **Public Invite SSR & Mobile-First Tailwind UI**:
    - `apps/web/app/pages/invite/[token].vue` MUST fetch `GET /api/v1/invites/:token` server-side during Nuxt SSR to emit Open Graph meta tags (`og:title`, `og:description`) for rich WhatsApp previews.
-   - Design all core flows (RSVP, Add Court, Copy UPI, Upload Receipt, Approve/Reject) mobile-first for `360px–430px` viewports.
+   - Style `apps/web` strictly with **Tailwind CSS v4 utility classes** and `@theme` tokens in `apps/web/app/assets/css/main.css`—do not introduce standalone CSS/SCSS files or component `<style>` blocks. Reuse primitives from `apps/web/app/components/common/`.
+   - Design all core flows (RSVP, Add Court, Copy UPI, Upload Receipt, Approve/Reject) mobile-first for `360px–430px` viewports with `min-h-11` (`44px`) touch targets.
 
 ---
 
