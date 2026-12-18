@@ -74,12 +74,12 @@ Use this checklist to track progress from blueprint to production deployment. Ch
 - [x] Write & pass Vitest unit tests (`@racketpal/shared`) and Supertest API core tests (`apps/api`)
 
 ### Phase 2: Dual Auth (Web + Mobile), Profile, Friend Groups & Saved Courts Directory
-- [ ] Implement Express JWT Access + Rotating Refresh Token auth (`apps/api/src/services/auth.service.ts` & `/api/v1/auth/*` incl. `/refresh`, `/logout-all`, `/google`, `/me`, `/claim-guest`)
-- [ ] Implement Express auth & RBAC middleware (`requireUser`, `resolveParticipantActor`, `requireGroupMember`, `requireGroupAdmin`, `requireSessionAdmin`)
-- [ ] Build Nuxt `/login`, `/register`, and `/settings` (default Organizer UPI ID & payment instructions) with auto-refresh in `useApi.ts`
-- [ ] Implement Groups & Saved Roster APIs (`/api/v1/groups/*`) and Nuxt UI (`/groups`, `/groups/[id]`, `/groups/join/[code]`)
-- [ ] Implement Saved Courts Directory APIs (`/api/v1/courts/*`) & `apps/api/src/services/court.service.ts`
-- [ ] Build `/courts` directory page and Saved Courts tab inside `/groups/[id]` (name, address, Maps URL, surface type, hourly rate, default players/court)
+- [x] Implement Express JWT Access + Rotating Refresh Token auth (`apps/api/src/services/auth.service.ts` & `/api/v1/auth/*` incl. `/refresh`, `/logout-all`, `/google`, `/me`, `/claim-guest`)
+- [x] Implement Express auth & RBAC middleware (`requireUser`, `resolveParticipantActor`, `requireGroupMember`, `requireGroupAdmin`, `requireSessionAdmin`)
+- [x] Build Nuxt `/login`, `/register`, and `/settings` (default Organizer UPI ID & payment instructions) with auto-refresh in `useApi.ts`
+- [x] Implement Groups & Saved Roster APIs (`/api/v1/groups/*`) and Nuxt UI (`/groups`, `/groups/[id]`, `/groups/join/[code]`)
+- [x] Implement Saved Courts Directory APIs (`/api/v1/courts/*`) & `apps/api/src/services/court.service.ts`
+- [x] Build `/courts` directory page and Saved Courts tab inside `/groups/[id]` (name, address, Maps URL, surface type, hourly rate, default players/court)
 
 ### Phase 3: Sessions, Invite Links, Fixed-Cap Waitlist & `+ Add Court`
 - [ ] Implement Session creation & retrieval APIs (`/api/v1/sessions/*` with `courts[]` attachment) and public `/api/v1/invites/:token`

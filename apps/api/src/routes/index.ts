@@ -1,6 +1,12 @@
 import { Router } from 'express'
+import { authRouter } from './auth.routes.js'
+import { courtsRouter } from './courts.routes.js'
+import { groupsRouter } from './groups.routes.js'
 import { healthRouter } from './health.routes.js'
 
 export const v1Router = Router()
 
 v1Router.use(healthRouter)
+v1Router.use('/auth', authRouter)
+v1Router.use('/groups', groupsRouter)
+v1Router.use('/courts', courtsRouter)

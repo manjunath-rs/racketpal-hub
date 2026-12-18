@@ -1,0 +1,143 @@
+<script setup lang="ts">
+import type { CourtSurface } from '@racketpal/shared'
+import { MapPin, Plus } from 'lucide-vue-next'
+import type { SavedCourt } from '~/components/courts/CourtCard.vue'
+
+definePageMeta({ middleware: 'auth' })
+
+const { request, extractApiError } = useApi()
+const { user } = useAuth()
+
+const selectedSurface = ref<CourtSurface | 'all'>('all')
+const modalOpen = ref(false)
+const editingCourt = ref<SavedCourt | null>(null)
+const errorMessage = ref<string | null>(null)
+
+const { data, pending, refresh } = await useAsyncData(
+  'saved-courts',
+  async () => {
+    const query = selectedSurface.value === 'all' ? '' : `?surfaceType=${selectedSurface.value}`
+    const res = await request<{ courts: SavedCourt[] }>(`/courts${query}`)
+    return res.courts
+  },
+  { watch: [selectedSurface], server: false },
+)
+
+const courtsList = computed(() => data.value ?? [])
+
+const filters: Array<{ label: string; value: CourtSurface | 'all' }> = [
+  { label: 'All Surfaces', value: 'all' },
+  { label: 'Wooden', value: 'wooden' },
+  { label: 'Synthetic', value: 'synthetic' },
+  { label: 'Cement', value: 'cement' },
+  { label: 'Other', value: 'other' },
+]
+
+function openCreate() {
+  editingCourt.value = null
+  modalOpen.value = true
+}
+
+function openEdit(court: SavedCourt) {
+  editingCourt.value = court
+  modalOpen.value = true
+}
+
+async function handleArchive(court: SavedCourt) {
+  errorMessage.value = null
+  try {
+    await request(`/courts/${court.id}`, { method: 'DELETE' })
+    await refresh()
+  } catch (err) {
+    errorMessage.value = extractApiError(err, 'Could not archive court')
+  }
+}
+</script>
+
+<template>
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold text-white">
+          Saved Courts Directory
+        </h1>
+        <p class="mt-1 text-sm text-slate-400">
+          Reusable badminton venues with Google Maps links, surface types, and hourly pricing.
+        </p>
+      </div>
+      <AppButton @click="openCreate">
+        <Plus class="h-4 w-4" />
+        Add Court
+      </AppButton>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <button
+        v-for="f in filters"
+        :key="f.value"
+        type="button"
+        :class="[
+          'rounded-full px-3.5 py-1.5 text-xs font-medium transition ring-1',
+          selectedSurface === f.value
+            ? 'bg-brand-500/20 text-brand-300 ring-brand-500/40'
+            : 'bg-surface-900 text-slate-400 ring-slate-800 hover:text-white',
+        ]"
+        @click="selectedSurface = f.value"
+      >
+        {{ f.label }}
+      </button>
+    </div>
+
+    <div
+      v-if="errorMessage"
+      class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300"
+    >
+      {{ errorMessage }}
+    </div>
+
+    <div v-if="pending" class="grid gap-4 sm:grid-cols-2">
+      <div
+        v-for="n in 2"
+        :key="n"
+        class="h-36 animate-pulse rounded-2xl border border-slate-800 bg-surface-900/50"
+      />
+    </div>
+
+    <div v-else-if="courtsList.length === 0">
+      <AppCard>
+        <div class="flex flex-col items-center justify-center py-8 text-center">
+          <span class="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-500/15 text-brand-400">
+            <MapPin class="h-6 w-6" />
+          </span>
+          <h2 class="mt-3 text-base font-semibold text-white">
+            No saved courts yet
+          </h2>
+          <p class="mt-1 max-w-sm text-xs text-slate-400">
+            Add your regular badminton court once so you can select it in one tap when scheduling or expanding sessions.
+          </p>
+          <AppButton class="mt-4" @click="openCreate">
+            <Plus class="h-4 w-4" />
+            Add Your First Court
+          </AppButton>
+        </div>
+      </AppCard>
+    </div>
+
+    <div v-else class="grid gap-4 sm:grid-cols-2">
+      <CourtsCourtCard
+        v-for="court in courtsList"
+        :key="court.id"
+        :court="court"
+        :can-manage="court.createdBy === user?.id"
+        @edit="openEdit"
+        @archive="handleArchive"
+      />
+    </div>
+
+    <CourtsCourtFormModal
+      v-model="modalOpen"
+      :court="editingCourt"
+      @saved="() => refresh()"
+    />
+  </div>
+</template>

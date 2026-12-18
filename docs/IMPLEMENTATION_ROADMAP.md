@@ -69,12 +69,12 @@ NUXT_PUBLIC_GOOGLE_CLIENT_ID=""
 - [x] Write & pass Vitest unit tests (`packages/shared/tests/`) and Supertest API health/error tests (`apps/api/tests/`).
 
 ### Phase 2: Dual Auth (Web + Mobile), Profile, Friend Groups & Saved Courts Directory
-- [ ] Implement `/api/v1/auth/*` in `apps/api`: register, login, Google ID token verification, rotating refresh (`/refresh`), `/logout`, `/logout-all`, `/me`, `/claim-guest`.
-- [ ] Build `apps/api/src/middleware/auth.ts` supporting both HTTP-only cookies (`rp_access`) and `Authorization: Bearer <jwt>`, plus `X-Guest-Token`, and RBAC guards (`requireGroupAdmin`, `requireSessionAdmin`).
-- [ ] Build Nuxt `/login`, `/register`, and `/settings` (with default Organizer UPI ID & payment note).
-- [ ] Implement `/api/v1/groups/*` and group roster management (`/groups`, `/groups/[id]`, `/groups/join/[code]`).
-- [ ] Implement `/api/v1/courts/*` and `apps/api/src/services/court.service.ts` for reusable saved courts (name, address, Maps URL, surface type, hourly rate, default players/court).
-- [ ] Build `/courts` directory page and Saved Courts tab inside `/groups/[id]`.
+- [x] Implement `/api/v1/auth/*` in `apps/api`: register, login, Google ID token verification, rotating refresh (`/refresh`), `/logout`, `/logout-all`, `/me`, `/claim-guest`.
+- [x] Build `apps/api/src/middleware/auth.ts` supporting both HTTP-only cookies (`rp_access`) and `Authorization: Bearer <jwt>`, plus `X-Guest-Token`, and RBAC guards (`requireGroupAdmin`, `requireSessionAdmin`).
+- [x] Build Nuxt `/login`, `/register`, and `/settings` (with default Organizer UPI ID & payment note).
+- [x] Implement `/api/v1/groups/*` and group roster management (`/groups`, `/groups/[id]`, `/groups/join/[code]`).
+- [x] Implement `/api/v1/courts/*` and `apps/api/src/services/court.service.ts` for reusable saved courts (name, address, Maps URL, surface type, hourly rate, default players/court).
+- [x] Build `/courts` directory page and Saved Courts tab inside `/groups/[id]`.
 
 ### Phase 3: Sessions, Public Invite Links, Fixed-Cap Waitlist & Multi-Court Expansion
 - [ ] Implement `/api/v1/sessions/*` (with `courts[]` attachment on create) and `/api/v1/invites/:token`.

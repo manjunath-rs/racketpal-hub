@@ -1,0 +1,350 @@
+import { and, count, eq, inArray, isNull } from 'drizzle-orm'
+import { OAuth2Client } from 'google-auth-library'
+import { env } from '../config/env.js'
+import { db, notifications, refreshTokens, sessionParticipants, users } from '../db/index.js'
+import { AppError } from '../utils/errors.js'
+import { generateRefreshToken, hashToken, signAccessToken } from '../utils/jwt.js'
+import { hashPassword, verifyPassword } from '../utils/password.js'
+
+export interface PublicUser {
+  id: string
+  name: string
+  email: string | null
+  phone: string | null
+  avatarUrl: string | null
+  defaultPaymentUpi: string | null
+  defaultPaymentNote: string | null
+  createdAt: Date
+}
+
+function toPublicUser(row: typeof users.$inferSelect): PublicUser {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone: row.phone,
+    avatarUrl: row.avatarUrl,
+    defaultPaymentUpi: row.defaultPaymentUpi,
+    defaultPaymentNote: row.defaultPaymentNote,
+    createdAt: row.createdAt,
+  }
+}
+
+async function issueSessionTokens(user: typeof users.$inferSelect, deviceInfo?: string) {
+  const accessToken = signAccessToken({
+    sub: user.id,
+    email: user.email,
+    name: user.name,
+  })
+  const rawRefreshToken = generateRefreshToken()
+  const tokenHash = hashToken(rawRefreshToken)
+  const expiresAt = new Date(Date.now() + env.JWT_REFRESH_EXPIRES_DAYS * 24 * 60 * 60 * 1000)
+
+  await db.insert(refreshTokens).values({
+    userId: user.id,
+    tokenHash,
+    deviceInfo: deviceInfo?.slice(0, 255) ?? null,
+    expiresAt,
+  })
+
+  return {
+    accessToken,
+    refreshToken: rawRefreshToken,
+    expiresIn: env.JWT_ACCESS_EXPIRES_IN,
+    user: toPublicUser(user),
+  }
+}
+
+export async function registerUser(
+  input: { name: string; email: string; password: string; phone?: string },
+  deviceInfo?: string,
+) {
+  const normalizedEmail = input.email.toLowerCase()
+  const [existing] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, normalizedEmail))
+    .limit(1)
+
+  if (existing) {
+    throw new AppError(409, 'CONFLICT', 'An account with this email already exists')
+  }
+
+  const passwordHash = await hashPassword(input.password)
+  const [created] = await db
+    .insert(users)
+    .values({
+      name: input.name,
+      email: normalizedEmail,
+      phone: input.phone ?? null,
+      passwordHash,
+      isGuest: false,
+    })
+    .returning()
+
+  if (!created) {
+    throw new AppError(500, 'INTERNAL_ERROR', 'Failed to create user account')
+  }
+
+  return issueSessionTokens(created, deviceInfo)
+}
+
+export async function loginUser(
+  input: { email: string; password: string },
+  deviceInfo?: string,
+) {
+  const normalizedEmail = input.email.toLowerCase()
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, normalizedEmail))
+    .limit(1)
+
+  if (!user || !user.passwordHash) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Invalid email or password')
+  }
+
+  const valid = await verifyPassword(input.password, user.passwordHash)
+  if (!valid) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Invalid email or password')
+  }
+
+  return issueSessionTokens(user, deviceInfo)
+}
+
+export async function loginWithGoogle(idToken: string, deviceInfo?: string) {
+  if (!env.GOOGLE_CLIENT_ID) {
+    throw new AppError(400, 'BAD_REQUEST', 'Google Sign-In is not configured on this server')
+  }
+
+  const client = new OAuth2Client(env.GOOGLE_CLIENT_ID)
+  const ticket = await client
+    .verifyIdToken({
+      idToken,
+      audience: env.GOOGLE_CLIENT_ID,
+    })
+    .catch(() => null)
+
+  const payload = ticket?.getPayload()
+  if (!payload?.sub || !payload.email) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Invalid Google ID token')
+  }
+
+  const normalizedEmail = payload.email.toLowerCase()
+  let [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, normalizedEmail))
+    .limit(1)
+
+  if (!user) {
+    const [created] = await db
+      .insert(users)
+      .values({
+        name: payload.name || normalizedEmail.split('@')[0] || 'Player',
+        email: normalizedEmail,
+        avatarUrl: payload.picture ?? null,
+        oauthProvider: 'google',
+        oauthId: payload.sub,
+        isGuest: false,
+      })
+      .returning()
+    user = created
+  } else if (!user.oauthId) {
+    const [updated] = await db
+      .update(users)
+      .set({
+        oauthProvider: 'google',
+        oauthId: payload.sub,
+        avatarUrl: user.avatarUrl ?? payload.picture ?? null,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, user.id))
+      .returning()
+    user = updated
+  }
+
+  if (!user) {
+    throw new AppError(500, 'INTERNAL_ERROR', 'Failed to sign in with Google')
+  }
+
+  return issueSessionTokens(user, deviceInfo)
+}
+
+export async function rotateRefreshToken(rawToken: string, deviceInfo?: string) {
+  const tokenHash = hashToken(rawToken)
+
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(refreshTokens)
+      .where(eq(refreshTokens.tokenHash, tokenHash))
+      .limit(1)
+
+    if (!existing) {
+      throw new AppError(401, 'UNAUTHORIZED', 'Invalid refresh token')
+    }
+
+    // Reuse detection: if an already-revoked token is presented, revoke all sessions for this user
+    if (existing.revokedAt) {
+      await tx
+        .update(refreshTokens)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(refreshTokens.userId, existing.userId), isNull(refreshTokens.revokedAt)))
+      throw new AppError(
+        401,
+        'UNAUTHORIZED',
+        'Refresh token reuse detected. All sessions have been revoked.',
+      )
+    }
+
+    if (existing.expiresAt.getTime() <= Date.now()) {
+      throw new AppError(401, 'UNAUTHORIZED', 'Refresh token expired')
+    }
+
+    const [user] = await tx
+      .select()
+      .from(users)
+      .where(eq(users.id, existing.userId))
+      .limit(1)
+
+    if (!user) {
+      throw new AppError(401, 'UNAUTHORIZED', 'User not found')
+    }
+
+    const now = new Date()
+    await tx
+      .update(refreshTokens)
+      .set({ revokedAt: now })
+      .where(eq(refreshTokens.id, existing.id))
+
+    const newRawRefresh = generateRefreshToken()
+    const newHash = hashToken(newRawRefresh)
+    const expiresAt = new Date(Date.now() + env.JWT_REFRESH_EXPIRES_DAYS * 24 * 60 * 60 * 1000)
+
+    await tx.insert(refreshTokens).values({
+      userId: user.id,
+      tokenHash: newHash,
+      deviceInfo: deviceInfo?.slice(0, 255) ?? existing.deviceInfo,
+      expiresAt,
+    })
+
+    const accessToken = signAccessToken({
+      sub: user.id,
+      email: user.email,
+      name: user.name,
+    })
+
+    return {
+      accessToken,
+      refreshToken: newRawRefresh,
+      expiresIn: env.JWT_ACCESS_EXPIRES_IN,
+      user: toPublicUser(user),
+    }
+  })
+}
+
+export async function revokeRefreshToken(rawToken?: string) {
+  if (!rawToken) return
+  const tokenHash = hashToken(rawToken)
+  await db
+    .update(refreshTokens)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(refreshTokens.tokenHash, tokenHash), isNull(refreshTokens.revokedAt)))
+}
+
+export async function revokeAllUserTokens(userId: string) {
+  await db
+    .update(refreshTokens)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)))
+}
+
+export async function getProfile(userId: string) {
+  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1)
+  if (!user) {
+    throw new AppError(404, 'NOT_FOUND', 'User not found')
+  }
+
+  const [unreadRow] = await db
+    .select({ value: count() })
+    .from(notifications)
+    .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)))
+
+  return {
+    user: toPublicUser(user),
+    unreadNotificationCount: Number(unreadRow?.value ?? 0),
+  }
+}
+
+export async function updateProfile(
+  userId: string,
+  input: {
+    name?: string
+    phone?: string | null
+    defaultPaymentUpi?: string | null
+    defaultPaymentNote?: string | null
+  },
+) {
+  const [updated] = await db
+    .update(users)
+    .set({
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.phone !== undefined ? { phone: input.phone } : {}),
+      ...(input.defaultPaymentUpi !== undefined
+        ? { defaultPaymentUpi: input.defaultPaymentUpi }
+        : {}),
+      ...(input.defaultPaymentNote !== undefined
+        ? { defaultPaymentNote: input.defaultPaymentNote }
+        : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(users.id, userId))
+    .returning()
+
+  if (!updated) {
+    throw new AppError(404, 'NOT_FOUND', 'User not found')
+  }
+
+  return { user: toPublicUser(updated) }
+}
+
+export async function claimGuestParticipations(userId: string, guestTokens: string[]) {
+  const matched = await db
+    .select({
+      id: sessionParticipants.id,
+      sessionId: sessionParticipants.sessionId,
+      userId: sessionParticipants.userId,
+    })
+    .from(sessionParticipants)
+    .where(
+      and(
+        inArray(sessionParticipants.guestToken, guestTokens),
+        isNull(sessionParticipants.userId),
+      ),
+    )
+
+  let claimedCount = 0
+  for (const row of matched) {
+    const [existingForUser] = await db
+      .select({ id: sessionParticipants.id })
+      .from(sessionParticipants)
+      .where(
+        and(
+          eq(sessionParticipants.sessionId, row.sessionId),
+          eq(sessionParticipants.userId, userId),
+        ),
+      )
+      .limit(1)
+
+    if (!existingForUser) {
+      await db
+        .update(sessionParticipants)
+        .set({ userId, updatedAt: new Date() })
+        .where(eq(sessionParticipants.id, row.id))
+      claimedCount++
+    }
+  }
+
+  return { claimedCount }
+}

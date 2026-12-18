@@ -19,6 +19,7 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  GOOGLE_CLIENT_ID: z.string().optional().default(''),
   STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
   LOCAL_UPLOAD_DIR: z.string().default('./.data/uploads'),
   VAPID_PUBLIC_KEY: z.string().optional().default(''),
