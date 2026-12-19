@@ -1,0 +1,69 @@
+import { addSessionCourtSchema, createSessionSchema, rsvpSchema } from '@racketpal/shared'
+import request from 'supertest'
+import { describe, expect, it } from 'vitest'
+import { createApp } from '../src/app.js'
+
+describe('Phase 3 schemas & route guards (unit)', () => {
+  const app = createApp()
+
+  it('validates createSessionSchema with attached courts[] and rejects invalid dates', () => {
+    const valid = createSessionSchema.safeParse({
+      title: 'Saturday Morning Smash',
+      sessionDate: '2026-12-20',
+      startTime: '07:00',
+      endTime: '09:00',
+      venue: 'PlayArena',
+      maxPlayers: 6,
+      pricingMode: 'equal_split',
+      totalCourtCostMinor: 100000,
+      shuttleCostMinor: 20000,
+      courts: [
+        {
+          courtName: 'PlayArena',
+          courtNumber: 'Court 3',
+          surfaceType: 'wooden',
+          courtCostMinor: 100000,
+          addedPlayerSlots: 6,
+        },
+      ],
+    })
+    expect(valid.success).toBe(true)
+
+    const invalidDate = createSessionSchema.safeParse({
+      title: 'Bad Date',
+      sessionDate: '20-12-2026',
+      startTime: '07:00',
+      endTime: '09:00',
+      venue: 'PlayArena',
+      maxPlayers: 4,
+    })
+    expect(invalidDate.success).toBe(false)
+  })
+
+  it('validates addSessionCourtSchema defaults and rsvpSchema actions', () => {
+    const parsedCourt = addSessionCourtSchema.parse({
+      courtName: 'PlayArena',
+      courtNumber: 'Court 4',
+      courtCostMinor: 60000,
+      addedPlayerSlots: 4,
+    })
+    expect(parsedCourt.expandMaxPlayers).toBe(true)
+    expect(parsedCourt.saveToDirectory).toBe(false)
+    expect(parsedCourt.surfaceType).toBe('synthetic')
+
+    expect(rsvpSchema.safeParse({ action: 'going', guestName: 'Deepak' }).success).toBe(true)
+    expect(rsvpSchema.safeParse({ action: 'waitlist' }).success).toBe(false)
+  })
+
+  it('requires authentication for POST /api/v1/sessions and validates UUID params on RSVP', async () => {
+    const unauthCreate = await request(app).post('/api/v1/sessions').send({})
+    expect(unauthCreate.status).toBe(401)
+    expect(unauthCreate.body.error.code).toBe('UNAUTHORIZED')
+
+    const badUuidRsvp = await request(app)
+      .post('/api/v1/sessions/not-a-uuid/rsvp')
+      .send({ action: 'going', guestName: 'Test' })
+    expect(badUuidRsvp.status).toBe(422)
+    expect(badUuidRsvp.body.error.code).toBe('VALIDATION_ERROR')
+  })
+})

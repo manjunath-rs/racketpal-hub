@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  CalendarPlus,
   CheckCircle2,
   MapPin,
   Receipt,
@@ -7,6 +8,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-vue-next'
+import type { SessionStatus } from '@racketpal/shared'
 
 interface HealthResponse {
   status: string
@@ -16,7 +18,22 @@ interface HealthResponse {
   timestamp: string
 }
 
+interface SessionListItem {
+  id: string
+  title: string
+  sessionDate: string
+  startTime: string
+  endTime: string
+  venue: string
+  maxPlayers: number
+  goingCount: number
+  waitlistCount: number
+  courtsCount: number
+  status: SessionStatus
+}
+
 const { baseURL, request } = useApi()
+const { isAuthenticated } = useAuth()
 const { format } = useMoney()
 
 const { data: health, status, refresh } = await useAsyncData<HealthResponse | null>(
@@ -29,6 +46,20 @@ const { data: health, status, refresh } = await useAsyncData<HealthResponse | nu
     }
   },
   { server: false },
+)
+
+const { data: mySessions } = await useAsyncData<SessionListItem[]>(
+  'dashboard-sessions',
+  async () => {
+    if (!isAuthenticated.value) return []
+    try {
+      const res = await request<{ sessions: SessionListItem[] }>('/sessions')
+      return res.sessions
+    } catch {
+      return []
+    }
+  },
+  { watch: [isAuthenticated], server: false },
 )
 
 const features = [
@@ -71,15 +102,23 @@ const features = [
           </p>
         </div>
 
-        <AppButton
-          variant="secondary"
-          size="sm"
-          :loading="status === 'pending'"
-          @click="() => refresh()"
-        >
-          <RefreshCw class="h-3.5 w-3.5" />
-          Check API Health
-        </AppButton>
+        <div class="flex flex-wrap items-center gap-2">
+          <NuxtLink v-if="isAuthenticated" to="/sessions/new">
+            <AppButton size="sm">
+              <CalendarPlus class="h-4 w-4" />
+              New Session
+            </AppButton>
+          </NuxtLink>
+          <AppButton
+            variant="secondary"
+            size="sm"
+            :loading="status === 'pending'"
+            @click="() => refresh()"
+          >
+            <RefreshCw class="h-3.5 w-3.5" />
+            Check API Health
+          </AppButton>
+        </div>
       </div>
 
       <div class="mt-5 flex flex-wrap items-center gap-2.5 text-xs">
@@ -115,6 +154,54 @@ const features = [
           <StatusBadge status="refund_due" />
         </div>
       </template>
+    </AppCard>
+
+    <AppCard
+      v-if="isAuthenticated"
+      title="Your Badminton Sessions"
+      subtitle="Open any session to share invites, manage the waitlist, or add another court."
+    >
+      <template #actions>
+        <NuxtLink to="/sessions/new">
+          <AppButton size="sm">
+            <CalendarPlus class="h-3.5 w-3.5" />
+            Schedule Session
+          </AppButton>
+        </NuxtLink>
+      </template>
+
+      <div v-if="!mySessions || mySessions.length === 0" class="py-4 text-center text-xs text-slate-400">
+        No upcoming sessions yet. Schedule your first match to get a shareable WhatsApp invite link!
+      </div>
+
+      <ul v-else class="divide-y divide-slate-800/80">
+        <li
+          v-for="s in mySessions"
+          :key="s.id"
+          class="py-3 first:pt-0 last:pb-0"
+        >
+          <NuxtLink
+            :to="`/sessions/${s.id}`"
+            class="flex flex-wrap items-center justify-between gap-3 group"
+          >
+            <div>
+              <p class="text-sm font-semibold text-white group-hover:text-brand-400 transition">
+                {{ s.title }}
+              </p>
+              <p class="mt-0.5 text-xs text-slate-400">
+                {{ s.sessionDate }} • {{ s.startTime.slice(0, 5) }}–{{ s.endTime.slice(0, 5) }} • {{ s.venue }}
+              </p>
+            </div>
+            <div class="flex items-center gap-2.5 text-xs">
+              <span class="text-slate-300">
+                <strong>{{ s.goingCount }}/{{ s.maxPlayers }}</strong>
+                <template v-if="s.waitlistCount > 0"> (+{{ s.waitlistCount }} WL)</template>
+              </span>
+              <StatusBadge :status="s.status" />
+            </div>
+          </NuxtLink>
+        </li>
+      </ul>
     </AppCard>
 
     <section class="grid gap-4 sm:grid-cols-2">

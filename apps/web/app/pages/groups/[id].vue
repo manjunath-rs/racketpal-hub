@@ -185,6 +185,12 @@ async function handleSaveSettings() {
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <NuxtLink v-if="isAdmin" :to="`/sessions/new?groupId=${data.group.id}`">
+              <AppButton size="sm">
+                <Plus class="h-4 w-4" />
+                New Session
+              </AppButton>
+            </NuxtLink>
             <AppButton variant="secondary" size="sm" @click="copyInviteLink">
               <Check v-if="copied" class="h-4 w-4 text-brand-400" />
               <Copy v-else class="h-4 w-4" />

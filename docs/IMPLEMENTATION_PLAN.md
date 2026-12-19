@@ -82,13 +82,13 @@ Use this checklist to track progress from blueprint to production deployment. Ch
 - [x] Build `/courts` directory page and Saved Courts tab inside `/groups/[id]` (name, address, Maps URL, surface type, hourly rate, default players/court)
 
 ### Phase 3: Sessions, Invite Links, Fixed-Cap Waitlist & `+ Add Court`
-- [ ] Implement Session creation & retrieval APIs (`/api/v1/sessions/*` with `courts[]` attachment) and public `/api/v1/invites/:token`
-- [ ] Build `apps/api/src/services/rsvp.service.ts` with PostgreSQL `SELECT ... FOR UPDATE` row locking and FIFO waitlist auto-promotion
-- [ ] Implement guest quick-RSVP (`X-Guest-Token`) and account claim flow
-- [ ] Implement Multi-Court Session APIs (`/api/v1/sessions/:id/courts/*`): `+ Add Court` transactional slot expansion, cost sum update, FIFO waitlist auto-promotion, and `409 COURT_SLOTS_IN_USE` removal guardrail
-- [ ] Build `/sessions/new` (Saved Court picker + inline "Save court for reuse") and SSR `/invite/[token]` (fetching `/api/v1/invites/:token` server-side for WhatsApp Open Graph tags)
-- [ ] Build `/sessions/[id]` Booked Courts panel (`+ Add Court` drawer + smart waitlist banner), RSVP bar, Confirmed Roster, and Waitlist queue
-- [ ] Write & pass Supertest + Vitest concurrency tests (5 parallel RSVPs on 2 slots, FIFO promotion, `+ Add Court` expansion, `409` removal guardrail)
+- [x] Implement Session creation & retrieval APIs (`/api/v1/sessions/*` with `courts[]` attachment) and public `/api/v1/invites/:token`
+- [x] Build `apps/api/src/services/rsvp.service.ts` with PostgreSQL `SELECT ... FOR UPDATE` row locking and FIFO waitlist auto-promotion
+- [x] Implement guest quick-RSVP (`X-Guest-Token`) and account claim flow
+- [x] Implement Multi-Court Session APIs (`/api/v1/sessions/:id/courts/*`): `+ Add Court` transactional slot expansion, cost sum update, FIFO waitlist auto-promotion, and `409 COURT_SLOTS_IN_USE` removal guardrail
+- [x] Build `/sessions/new` (Saved Court picker + inline "Save court for reuse") and SSR `/invite/[token]` (fetching `/api/v1/invites/:token` server-side for WhatsApp Open Graph tags)
+- [x] Build `/sessions/[id]` Booked Courts panel (`+ Add Court` drawer + smart waitlist banner), RSVP bar, Confirmed Roster, and Waitlist queue
+- [x] Write & pass Supertest + Vitest tests (`rsvp.unit.spec.ts` + PostgreSQL concurrency suite `phase3.integration.spec.ts`: 5 parallel RSVPs on 2 slots, FIFO promotion, `+ Add Court` expansion, `409` removal guardrail)
 
 ### Phase 4: Custom Amounts & Manual Payment Confirmation Loop
 - [ ] Build `apps/api/src/middleware/upload.ts` (`multer` memoryStorage + magic-byte MIME check, ≤ 5 MB) and `apps/api/src/utils/storage.ts` (local disk + S3/R2 adapter)

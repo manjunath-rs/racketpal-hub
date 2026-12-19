@@ -1,0 +1,231 @@
+<script setup lang="ts">
+import { Calendar, Clock, ExternalLink, MapPin, Users, Wallet } from 'lucide-vue-next'
+import type { SessionBookedCourt } from '~/components/courts/SessionCourtsList.vue'
+import type { WaitlistParticipant } from '~/components/sessions/WaitlistPanel.vue'
+import type { PaymentStatus, PricingMode, RsvpStatus, SessionStatus } from '@racketpal/shared'
+
+definePageMeta({ layout: 'public' })
+
+interface PublicInviteResponse {
+  session: {
+    id: string
+    title: string
+    sessionDate: string
+    startTime: string
+    endTime: string
+    venue: string
+    courtDetails: string | null
+    notes: string | null
+    maxPlayers: number
+    pricingMode: PricingMode
+    currency: string
+    status: SessionStatus
+    inviteToken: string
+  }
+  creatorName: string
+  courts: SessionBookedCourt[]
+  going: Array<{
+    id: string
+    displayName: string
+    paymentStatus: PaymentStatus
+    isGuest: boolean
+  }>
+  waitlist: WaitlistParticipant[]
+  myParticipant: {
+    id: string
+    rsvpStatus: RsvpStatus
+    waitlistPosition: number | null
+    computedAmountDueMinor: number
+    paymentStatus: PaymentStatus
+  } | null
+  estimatedPerPlayerMinor: number
+  sessionSummary: {
+    status: SessionStatus
+    goingCount: number
+    maxPlayers: number
+    waitlistCount: number
+  }
+}
+
+const route = useRoute()
+const { request } = useApi()
+const { format } = useMoney()
+const { getGuestHeaders } = useGuestToken()
+
+const token = computed(() => String(route.params.token))
+
+// SSR-enabled fetch for WhatsApp Open Graph rich link previews!
+const { data, pending, error, refresh } = await useAsyncData<PublicInviteResponse>(
+  () => `invite-${token.value}`,
+  () => request<PublicInviteResponse>(`/invites/${token.value}`),
+)
+
+// Re-fetch on client with X-Guest-Token if guest previously RSVP'd
+onMounted(async () => {
+  if (!data.value) return
+  const guestHeaders = getGuestHeaders(data.value.session.id)
+  if (Object.keys(guestHeaders).length > 0) {
+    data.value = await request<PublicInviteResponse>(`/invites/${token.value}`, {
+      headers: guestHeaders,
+    })
+  }
+})
+
+useSeoMeta({
+  title: () => (data.value ? `${data.value.session.title} — RacketPal` : 'Badminton Invite — RacketPal'),
+  ogTitle: () =>
+    data.value
+      ? `🏸 ${data.value.session.title} (${data.value.session.sessionDate})`
+      : 'Badminton Session Invite — RacketPal',
+  ogDescription: () =>
+    data.value
+      ? `${data.value.session.startTime.slice(0, 5)}–${data.value.session.endTime.slice(0, 5)} at ${data.value.session.venue} • ${data.value.sessionSummary.goingCount}/${data.value.sessionSummary.maxPlayers} confirmed • Est. ${format(data.value.estimatedPerPlayerMinor, data.value.session.currency)}/player`
+      : 'Join this badminton session on RacketPal.',
+})
+
+async function handleRsvpUpdated() {
+  if (!data.value) {
+    await refresh()
+    return
+  }
+  const guestHeaders = getGuestHeaders(data.value.session.id)
+  data.value = await request<PublicInviteResponse>(`/invites/${token.value}`, {
+    headers: guestHeaders,
+  })
+}
+</script>
+
+<template>
+  <div class="space-y-5">
+    <div class="flex items-center justify-between">
+      <NuxtLink to="/" class="flex items-center gap-2 text-sm font-bold text-white">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500/15 ring-1 ring-brand-500/30">
+          🏸
+        </span>
+        RacketPal
+      </NuxtLink>
+      <NuxtLink v-if="data" :to="`/sessions/${data.session.id}`" class="text-xs font-semibold text-brand-400 hover:underline">
+        Open Full Session Hub →
+      </NuxtLink>
+    </div>
+
+    <div v-if="pending" class="h-48 animate-pulse rounded-2xl border border-slate-800 bg-surface-900/50" />
+
+    <AppCard v-else-if="error || !data" title="Invite Not Found">
+      <p class="text-sm text-slate-400">
+        This badminton invite link is invalid or the session has been removed.
+      </p>
+    </AppCard>
+
+    <template v-else>
+      <AppCard>
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p class="text-xs font-medium text-brand-400">
+              Organized by {{ data.creatorName }}
+            </p>
+            <h1 class="mt-1 text-2xl font-bold text-white">
+              {{ data.session.title }}
+            </h1>
+          </div>
+          <StatusBadge :status="data.sessionSummary.status" />
+        </div>
+
+        <div class="mt-4 space-y-2 text-sm text-slate-300">
+          <p class="flex items-center gap-2">
+            <Calendar class="h-4 w-4 text-brand-400" />
+            <span>{{ data.session.sessionDate }}</span>
+            <Clock class="ml-2 h-4 w-4 text-brand-400" />
+            <span>{{ data.session.startTime.slice(0, 5) }} – {{ data.session.endTime.slice(0, 5) }}</span>
+          </p>
+          <p class="flex items-center gap-2">
+            <MapPin class="h-4 w-4 text-brand-400" />
+            <span>
+              {{ data.session.venue }}
+              <template v-if="data.session.courtDetails"> — {{ data.session.courtDetails }}</template>
+            </span>
+          </p>
+          <p class="flex items-center gap-2">
+            <Users class="h-4 w-4 text-brand-400" />
+            <span>
+              <strong>{{ data.sessionSummary.goingCount }} / {{ data.sessionSummary.maxPlayers }}</strong>
+              confirmed
+              <template v-if="data.sessionSummary.waitlistCount > 0">
+                • {{ data.sessionSummary.waitlistCount }} on waitlist
+              </template>
+            </span>
+          </p>
+          <p class="flex items-center gap-2">
+            <Wallet class="h-4 w-4 text-brand-400" />
+            <span>
+              Est. <strong>{{ format(data.estimatedPerPlayerMinor, data.session.currency) }}</strong> / player
+              ({{ data.session.pricingMode === 'equal_split' ? 'Equal split' : 'Fixed fee' }})
+            </span>
+          </p>
+        </div>
+
+        <div v-if="data.courts.length > 0" class="mt-4 space-y-1.5 border-t border-slate-800 pt-3">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Booked Courts ({{ data.courts.length }})
+          </p>
+          <div
+            v-for="c in data.courts"
+            :key="c.id"
+            class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-950/70 px-3 py-2 text-xs"
+          >
+            <span class="text-slate-200">
+              {{ c.courtName }}<template v-if="c.courtNumber"> • {{ c.courtNumber }}</template>
+              <span class="ml-1.5 capitalize text-brand-400">({{ c.surfaceType }})</span>
+            </span>
+            <a
+              v-if="c.mapsUrl"
+              :href="c.mapsUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 font-medium text-brand-400 hover:underline"
+            >
+              Maps
+              <ExternalLink class="h-3 w-3" />
+            </a>
+          </div>
+        </div>
+
+        <p v-if="data.session.notes" class="mt-4 rounded-xl bg-surface-950/70 px-3.5 py-2.5 text-xs text-slate-300">
+          {{ data.session.notes }}
+        </p>
+      </AppCard>
+
+      <SessionsRsvpBar
+        :session-id="data.session.id"
+        :session-status="data.sessionSummary.status"
+        :going-count="data.sessionSummary.goingCount"
+        :max-players="data.sessionSummary.maxPlayers"
+        :waitlist-count="data.sessionSummary.waitlistCount"
+        :current-rsvp="data.myParticipant?.rsvpStatus"
+        :current-waitlist-position="data.myParticipant?.waitlistPosition"
+        @updated="handleRsvpUpdated"
+      />
+
+      <AppCard :title="`Confirmed Players (${data.going.length}/${data.sessionSummary.maxPlayers})`">
+        <div v-if="data.going.length === 0" class="py-3 text-center text-xs text-slate-500">
+          Be the first to claim a spot!
+        </div>
+        <ul v-else class="divide-y divide-slate-800/80">
+          <li
+            v-for="(player, idx) in data.going"
+            :key="player.id"
+            class="flex items-center justify-between py-2.5 first:pt-0 last:pb-0 text-sm"
+          >
+            <span class="text-slate-200">
+              <span class="mr-2 text-xs text-slate-500">{{ idx + 1 }}.</span>
+              {{ player.displayName }}
+            </span>
+            <StatusBadge :status="player.paymentStatus" />
+          </li>
+        </ul>
+      </AppCard>
+
+      <SessionsWaitlistPanel v-if="data.waitlist.length > 0" :waitlist="data.waitlist" />
+    </template>
+  </div>
+</template>

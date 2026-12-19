@@ -77,14 +77,14 @@ NUXT_PUBLIC_GOOGLE_CLIENT_ID=""
 - [x] Build `/courts` directory page and Saved Courts tab inside `/groups/[id]`.
 
 ### Phase 3: Sessions, Public Invite Links, Fixed-Cap Waitlist & Multi-Court Expansion
-- [ ] Implement `/api/v1/sessions/*` (with `courts[]` attachment on create) and `/api/v1/invites/:token`.
-- [ ] Build `apps/api/src/services/rsvp.service.ts` with PostgreSQL `SELECT ... FOR UPDATE` row locking:
+- [x] Implement `/api/v1/sessions/*` (with `courts[]` attachment on create) and `/api/v1/invites/:token`.
+- [x] Build `apps/api/src/services/rsvp.service.ts` with PostgreSQL `SELECT ... FOR UPDATE` row locking:
   - Confirmed (`going`) up to `max_players`.
   - Automatic `waitlist` assignment with contiguous FIFO `waitlist_position`.
   - Automatic FIFO promotion when a `going` player cancels or `max_players` increases.
-- [ ] Implement `/api/v1/sessions/:id/courts/*` (`+ Add Court` transactional expansion: insert `session_courts` snapshot, update `total_court_cost_minor`, increment `max_players`, auto-promote waitlisted players in FIFO order, enforce `409 COURT_SLOTS_IN_USE` on removal).
-- [ ] Support guest quick-RSVP (`X-Guest-Token`) + `/api/v1/auth/claim-guest` account linking.
-- [ ] Build `/sessions/new` (Saved Court picker + inline "Save court for reuse"), SSR `/invite/[token]` (with WhatsApp Open Graph tags fetched server-side from Express), and Booked Courts (`+ Add Court` drawer + smart waitlist banner), Roster, and Waitlist panels on `/sessions/[id]`.
+- [x] Implement `/api/v1/sessions/:id/courts/*` (`+ Add Court` transactional expansion: insert `session_courts` snapshot, update `total_court_cost_minor`, increment `max_players`, auto-promote waitlisted players in FIFO order, enforce `409 COURT_SLOTS_IN_USE` on removal).
+- [x] Support guest quick-RSVP (`X-Guest-Token`) + `/api/v1/auth/claim-guest` account linking.
+- [x] Build `/sessions/new` (Saved Court picker + inline "Save court for reuse"), SSR `/invite/[token]` (with WhatsApp Open Graph tags fetched server-side from Express), and Booked Courts (`+ Add Court` drawer + smart waitlist banner), Roster, and Waitlist panels on `/sessions/[id]`.
 
 ### Phase 4: Custom Pricing & Manual Payment Proof Confirmation Loop
 - [ ] Build `apps/api/src/middleware/upload.ts` (`multer` + magic-byte validation, ≤ 5 MB) and `apps/api/src/utils/storage.ts` (local disk + S3/R2 adapter) powering `POST /api/v1/uploads/receipt` and authenticated `GET /api/v1/receipts/:submissionId`.

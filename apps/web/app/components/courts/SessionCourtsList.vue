@@ -1,0 +1,123 @@
+<script setup lang="ts">
+import type { CourtSurface } from '@racketpal/shared'
+import { ExternalLink, MapPin, Plus, Trash2 } from 'lucide-vue-next'
+
+export interface SessionBookedCourt {
+  id: string
+  sessionId: string
+  courtId: string | null
+  courtName: string
+  courtNumber: string | null
+  surfaceType: CourtSurface
+  address: string | null
+  mapsUrl: string | null
+  startTime: string
+  endTime: string
+  courtCostMinor: number
+  addedPlayerSlots: number
+}
+
+const props = withDefaults(
+  defineProps<{
+    courts: readonly SessionBookedCourt[]
+    currency?: string
+    isAdmin?: boolean
+    removingId?: string | null
+  }>(),
+  {
+    currency: 'INR',
+    isAdmin: false,
+    removingId: null,
+  },
+)
+
+const emit = defineEmits<{
+  addCourt: []
+  removeCourt: [court: SessionBookedCourt, reduceMaxPlayers: boolean]
+}>()
+
+const { format } = useMoney()
+</script>
+
+<template>
+  <AppCard :title="`Booked Courts (${courts.length})`">
+    <template v-if="isAdmin" #actions>
+      <AppButton size="sm" @click="emit('addCourt')">
+        <Plus class="h-3.5 w-3.5" />
+        Add Court
+      </AppButton>
+    </template>
+
+    <div v-if="courts.length === 0" class="py-3 text-center text-xs text-slate-400">
+      No individual courts attached yet.
+      <button
+        v-if="isAdmin"
+        type="button"
+        class="ml-1 font-semibold text-brand-400 hover:underline"
+        @click="emit('addCourt')"
+      >
+        + Add a court
+      </button>
+    </div>
+
+    <ul v-else class="divide-y divide-slate-800/80">
+      <li
+        v-for="c in courts"
+        :key="c.id"
+        class="flex flex-wrap items-start justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
+      >
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <MapPin class="h-4 w-4 text-brand-400" />
+            <span class="text-sm font-semibold text-white">
+              {{ c.courtName }}
+            </span>
+            <span
+              v-if="c.courtNumber"
+              class="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-200"
+            >
+              {{ c.courtNumber }}
+            </span>
+            <span
+              class="rounded-full bg-brand-500/15 px-2 py-0.5 text-[11px] font-medium capitalize text-brand-300"
+            >
+              {{ c.surfaceType }}
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+            <span>{{ c.startTime.slice(0, 5) }} – {{ c.endTime.slice(0, 5) }}</span>
+            <span>•</span>
+            <span class="font-medium text-slate-200">
+              {{ format(c.courtCostMinor, currency) }}
+            </span>
+            <span>•</span>
+            <span>+{{ c.addedPlayerSlots }} slots</span>
+            <a
+              v-if="c.mapsUrl"
+              :href="c.mapsUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 font-medium text-brand-400 hover:underline"
+            >
+              Map
+              <ExternalLink class="h-3 w-3" />
+            </a>
+          </div>
+        </div>
+
+        <div v-if="isAdmin" class="flex items-center gap-1.5">
+          <AppButton
+            variant="ghost"
+            size="sm"
+            :loading="removingId === c.id"
+            @click="emit('removeCourt', c, false)"
+          >
+            <Trash2 class="h-3.5 w-3.5 text-rose-400" />
+            <span class="text-rose-300">Remove</span>
+          </AppButton>
+        </div>
+      </li>
+    </ul>
+  </AppCard>
+</template>

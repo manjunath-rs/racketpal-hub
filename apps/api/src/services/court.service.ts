@@ -1,7 +1,15 @@
 import type { CourtSurface } from '@racketpal/shared'
-import { and, asc, eq, inArray, isNull, or, type SQL } from 'drizzle-orm'
-import { courts, db, groupMembers } from '../db/index.js'
+import { and, asc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
+import { courts, db, groupMembers, sessionCourts, sessionParticipants, sessions } from '../db/index.js'
 import { AppError } from '../utils/errors.js'
+import { recalculateSessionPricingTx } from './pricing.service.js'
+import {
+  dispatchWaitlistPromotedNotifications,
+  lockSessionRowTx,
+  promoteFromWaitlistTx,
+  syncSessionCapacityStatusTx,
+  type PromotedParticipantInfo,
+} from './rsvp.service.js'
 
 export interface ListCourtsFilters {
   groupId?: string
@@ -182,4 +190,262 @@ export async function archiveCourt(userId: string, courtId: string) {
     .returning()
 
   return { court: archived }
+}
+
+// --- Multi-Court Session Expansion ("+ Add Court") ---
+
+export async function addCourtToSession(
+  sessionId: string,
+  userId: string,
+  input: {
+    courtId?: string | null
+    courtName: string
+    courtNumber?: string | null
+    surfaceType: CourtSurface
+    address?: string | null
+    mapsUrl?: string | null
+    startTime?: string
+    endTime?: string
+    courtCostMinor: number
+    addedPlayerSlots: number
+    expandMaxPlayers: boolean
+    saveToDirectory: boolean
+  },
+) {
+  const txResult = await db.transaction(async (tx) => {
+    const session = await lockSessionRowTx(tx, sessionId)
+
+    let linkedCourtId = input.courtId ?? null
+    if (!linkedCourtId && input.saveToDirectory) {
+      const [savedCourt] = await tx
+        .insert(courts)
+        .values({
+          groupId: session.groupId,
+          createdBy: userId,
+          name: input.courtName,
+          address: input.address ?? null,
+          mapsUrl: input.mapsUrl ?? null,
+          defaultCourtNumber: input.courtNumber ?? null,
+          surfaceType: input.surfaceType,
+          hourlyRateMinor: input.courtCostMinor,
+          currency: session.currency,
+          defaultPlayersPerCourt: input.addedPlayerSlots,
+        })
+        .returning({ id: courts.id })
+      linkedCourtId = savedCourt?.id ?? null
+    }
+
+    const [createdCourt] = await tx
+      .insert(sessionCourts)
+      .values({
+        sessionId,
+        courtId: linkedCourtId,
+        courtName: input.courtName,
+        courtNumber: input.courtNumber ?? null,
+        surfaceType: input.surfaceType,
+        address: input.address ?? null,
+        mapsUrl: input.mapsUrl ?? null,
+        startTime: input.startTime ?? session.startTime,
+        endTime: input.endTime ?? session.endTime,
+        courtCostMinor: input.courtCostMinor,
+        addedPlayerSlots: input.addedPlayerSlots,
+      })
+      .returning()
+
+    const [costSumRow] = await tx
+      .select({
+        totalCost: sql<number>`coalesce(sum(${sessionCourts.courtCostMinor}), 0)::int`,
+      })
+      .from(sessionCourts)
+      .where(eq(sessionCourts.sessionId, sessionId))
+
+    const nextTotalCourtCostMinor = costSumRow?.totalCost ?? input.courtCostMinor
+    const nextMaxPlayers = input.expandMaxPlayers
+      ? session.maxPlayers + input.addedPlayerSlots
+      : session.maxPlayers
+
+    await tx
+      .update(sessions)
+      .set({
+        totalCourtCostMinor: nextTotalCourtCostMinor,
+        maxPlayers: nextMaxPlayers,
+        updatedAt: new Date(),
+      })
+      .where(eq(sessions.id, sessionId))
+
+    let promoted: PromotedParticipantInfo[] = []
+    if (input.expandMaxPlayers && (session.status === 'open' || session.status === 'full')) {
+      promoted = await promoteFromWaitlistTx(tx, sessionId, input.addedPlayerSlots)
+    }
+
+    await recalculateSessionPricingTx(tx, sessionId)
+    const summary = await syncSessionCapacityStatusTx(tx, sessionId, nextMaxPlayers, session.status)
+
+    return {
+      session: { id: session.id, title: session.title, creatorId: session.creatorId },
+      sessionCourt: createdCourt!,
+      sessionSummary: {
+        ...summary,
+        totalCourtCostMinor: nextTotalCourtCostMinor,
+      },
+      promotedParticipants: promoted,
+    }
+  })
+
+  if (txResult.promotedParticipants.length > 0) {
+    await dispatchWaitlistPromotedNotifications(
+      txResult.session,
+      txResult.promotedParticipants,
+      'court_added',
+    )
+  }
+
+  return {
+    sessionCourt: txResult.sessionCourt,
+    sessionSummary: txResult.sessionSummary,
+    promotedParticipants: txResult.promotedParticipants,
+  }
+}
+
+export async function updateSessionCourt(
+  sessionId: string,
+  sessionCourtId: string,
+  input: {
+    courtName?: string
+    courtNumber?: string | null
+    surfaceType?: CourtSurface
+    address?: string | null
+    mapsUrl?: string | null
+    startTime?: string
+    endTime?: string
+    courtCostMinor?: number
+    addedPlayerSlots?: number
+  },
+) {
+  return db.transaction(async (tx) => {
+    const session = await lockSessionRowTx(tx, sessionId)
+
+    const [existing] = await tx
+      .select()
+      .from(sessionCourts)
+      .where(and(eq(sessionCourts.id, sessionCourtId), eq(sessionCourts.sessionId, sessionId)))
+      .limit(1)
+
+    if (!existing) {
+      throw new AppError(404, 'NOT_FOUND', 'Booked court not found on this session')
+    }
+
+    const [updated] = await tx
+      .update(sessionCourts)
+      .set({
+        ...(input.courtName !== undefined ? { courtName: input.courtName } : {}),
+        ...(input.courtNumber !== undefined ? { courtNumber: input.courtNumber } : {}),
+        ...(input.surfaceType !== undefined ? { surfaceType: input.surfaceType } : {}),
+        ...(input.address !== undefined ? { address: input.address } : {}),
+        ...(input.mapsUrl !== undefined ? { mapsUrl: input.mapsUrl } : {}),
+        ...(input.startTime !== undefined ? { startTime: input.startTime } : {}),
+        ...(input.endTime !== undefined ? { endTime: input.endTime } : {}),
+        ...(input.courtCostMinor !== undefined ? { courtCostMinor: input.courtCostMinor } : {}),
+        ...(input.addedPlayerSlots !== undefined
+          ? { addedPlayerSlots: input.addedPlayerSlots }
+          : {}),
+      })
+      .where(eq(sessionCourts.id, sessionCourtId))
+      .returning()
+
+    const [costSumRow] = await tx
+      .select({
+        totalCost: sql<number>`coalesce(sum(${sessionCourts.courtCostMinor}), 0)::int`,
+      })
+      .from(sessionCourts)
+      .where(eq(sessionCourts.sessionId, sessionId))
+
+    const nextTotalCourtCostMinor = costSumRow?.totalCost ?? 0
+    await tx
+      .update(sessions)
+      .set({ totalCourtCostMinor: nextTotalCourtCostMinor, updatedAt: new Date() })
+      .where(eq(sessions.id, sessionId))
+
+    await recalculateSessionPricingTx(tx, sessionId)
+
+    return {
+      sessionCourt: updated!,
+      totalCourtCostMinor: nextTotalCourtCostMinor,
+      maxPlayers: session.maxPlayers,
+    }
+  })
+}
+
+export async function removeSessionCourt(
+  sessionId: string,
+  sessionCourtId: string,
+  reduceMaxPlayers = false,
+) {
+  return db.transaction(async (tx) => {
+    const session = await lockSessionRowTx(tx, sessionId)
+
+    const [target] = await tx
+      .select()
+      .from(sessionCourts)
+      .where(and(eq(sessionCourts.id, sessionCourtId), eq(sessionCourts.sessionId, sessionId)))
+      .limit(1)
+
+    if (!target) {
+      throw new AppError(404, 'NOT_FOUND', 'Booked court not found on this session')
+    }
+
+    const [goingCountRow] = await tx
+      .select({ total: sql<number>`count(*)::int` })
+      .from(sessionParticipants)
+      .where(
+        and(
+          eq(sessionParticipants.sessionId, sessionId),
+          eq(sessionParticipants.rsvpStatus, 'going'),
+        ),
+      )
+    const currentGoingCount = goingCountRow?.total ?? 0
+
+    let nextMaxPlayers = session.maxPlayers
+    if (reduceMaxPlayers) {
+      nextMaxPlayers = Math.max(1, session.maxPlayers - target.addedPlayerSlots)
+      if (nextMaxPlayers < currentGoingCount) {
+        throw new AppError(
+          409,
+          'COURT_SLOTS_IN_USE',
+          `Cannot shrink max players to ${nextMaxPlayers} because ${currentGoingCount} players are already confirmed Going. Move players to waitlist or keep max players unchanged.`,
+        )
+      }
+    }
+
+    await tx.delete(sessionCourts).where(eq(sessionCourts.id, sessionCourtId))
+
+    const [costSumRow] = await tx
+      .select({
+        totalCost: sql<number>`coalesce(sum(${sessionCourts.courtCostMinor}), 0)::int`,
+      })
+      .from(sessionCourts)
+      .where(eq(sessionCourts.sessionId, sessionId))
+
+    const nextTotalCourtCostMinor = costSumRow?.totalCost ?? 0
+
+    await tx
+      .update(sessions)
+      .set({
+        totalCourtCostMinor: nextTotalCourtCostMinor,
+        maxPlayers: nextMaxPlayers,
+        updatedAt: new Date(),
+      })
+      .where(eq(sessions.id, sessionId))
+
+    await recalculateSessionPricingTx(tx, sessionId)
+    const summary = await syncSessionCapacityStatusTx(tx, sessionId, nextMaxPlayers, session.status)
+
+    return {
+      removedId: sessionCourtId,
+      sessionSummary: {
+        ...summary,
+        totalCourtCostMinor: nextTotalCourtCostMinor,
+      },
+    }
+  })
 }
