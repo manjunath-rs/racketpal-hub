@@ -11,6 +11,18 @@ const email = ref('')
 const password = ref('')
 const loading = ref(false)
 const errorMessage = ref<string | null>(null)
+const isDev = import.meta.dev
+
+const demoUsers = [
+  { label: 'Rahul (Organizer)', email: 'rahul@racketpal.test' },
+  { label: 'Priya (Member)', email: 'priya@racketpal.test' },
+  { label: 'Deepak (Waitlist)', email: 'deepak@racketpal.test' },
+] as const
+
+function fillDemoUser(demoEmail: string) {
+  email.value = demoEmail
+  password.value = 'Password123!'
+}
 
 async function handleSubmit() {
   errorMessage.value = null
@@ -92,6 +104,24 @@ async function handleSubmit() {
           </NuxtLink>
         </p>
       </template>
+    </AppCard>
+
+    <AppCard
+      v-if="isDev"
+      title="Dev Quick-Fill Test Users"
+      subtitle="Run `npm run db:seed` once, then click any test account (password: Password123!)."
+    >
+      <div class="flex flex-wrap gap-2">
+        <AppButton
+          v-for="u in demoUsers"
+          :key="u.email"
+          variant="secondary"
+          size="sm"
+          @click="fillDemoUser(u.email)"
+        >
+          {{ u.label }}
+        </AppButton>
+      </div>
     </AppCard>
   </div>
 </template>
