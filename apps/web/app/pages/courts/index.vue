@@ -6,7 +6,6 @@ import type { SavedCourt } from '~/components/courts/CourtCard.vue'
 definePageMeta({ middleware: 'auth' })
 
 const { request, extractApiError } = useApi()
-const { user } = useAuth()
 
 const selectedSurface = ref<CourtSurface | 'all'>('all')
 const modalOpen = ref(false)
@@ -43,13 +42,13 @@ function openEdit(court: SavedCourt) {
   modalOpen.value = true
 }
 
-async function handleArchive(court: SavedCourt) {
+async function handleRemove(court: SavedCourt) {
   errorMessage.value = null
   try {
     await request(`/courts/${court.id}`, { method: 'DELETE' })
     await refresh()
   } catch (err) {
-    errorMessage.value = extractApiError(err, 'Could not archive court')
+    errorMessage.value = extractApiError(err, 'Could not remove court')
   }
 }
 </script>
@@ -62,7 +61,7 @@ async function handleArchive(court: SavedCourt) {
           Saved Courts Directory
         </h1>
         <p class="mt-1 text-sm text-slate-400">
-          Reusable badminton venues with Google Maps links, surface types, and hourly pricing.
+          Reusable badminton venues with court numbers, surface types, and Google Maps links.
         </p>
       </div>
       <AppButton @click="openCreate">
@@ -128,9 +127,9 @@ async function handleArchive(court: SavedCourt) {
         v-for="court in courtsList"
         :key="court.id"
         :court="court"
-        :can-manage="court.createdBy === user?.id"
+        can-manage
         @edit="openEdit"
-        @archive="handleArchive"
+        @remove="handleRemove"
       />
     </div>
 
@@ -138,6 +137,7 @@ async function handleArchive(court: SavedCourt) {
       v-model="modalOpen"
       :court="editingCourt"
       @saved="() => refresh()"
+      @removed="() => refresh()"
     />
   </div>
 </template>

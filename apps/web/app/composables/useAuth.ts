@@ -1,9 +1,12 @@
+import type { PlayerLevel } from '@racketpal/shared'
+
 export interface AuthUserProfile {
   id: string
   name: string
   email: string | null
   phone: string | null
   avatarUrl: string | null
+  playerLevel: PlayerLevel | null
   defaultPaymentUpi: string | null
   defaultPaymentNote: string | null
   createdAt: string
@@ -95,6 +98,8 @@ export function useAuth() {
   async function updateProfile(payload: {
     name?: string
     phone?: string | null
+    avatarUrl?: string | null
+    playerLevel?: PlayerLevel | null
     defaultPaymentUpi?: string | null
     defaultPaymentNote?: string | null
   }) {

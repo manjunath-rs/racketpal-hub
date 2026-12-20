@@ -126,6 +126,7 @@ export async function createSession(
     courtDetails?: string | null
     notes?: string | null
     maxPlayers: number
+    maxWaitlistPlayers?: number | null
     pricingMode: PricingMode
     baseFeeMinor: number
     totalCourtCostMinor: number
@@ -203,6 +204,7 @@ export async function createSession(
         courtDetails: input.courtDetails ?? null,
         notes: input.notes ?? null,
         maxPlayers: input.maxPlayers,
+        maxWaitlistPlayers: input.maxWaitlistPlayers ?? null,
         inviteToken: generateInviteCode(12),
         pricingMode: input.pricingMode,
         baseFeeMinor: input.baseFeeMinor,
@@ -246,7 +248,7 @@ export async function createSession(
         sessionId: created.id,
         userId,
         rsvpStatus: 'going',
-        paymentStatus: 'waived',
+        paymentStatus: 'unpaid',
       })
       await recalculateSessionPricingTx(tx, created.id)
     }
@@ -388,6 +390,7 @@ export async function getSessionDetail(sessionId: string, actor?: ParticipantAct
       goingCount: going.length,
       maxPlayers: session.maxPlayers,
       waitlistCount: waitlist.length,
+      maxWaitlistPlayers: session.maxWaitlistPlayers,
       totalCourtCostMinor: session.totalCourtCostMinor,
     },
   }
@@ -405,6 +408,7 @@ export async function updateSession(
     courtDetails?: string | null
     notes?: string | null
     maxPlayers?: number
+    maxWaitlistPlayers?: number | null
     pricingMode?: PricingMode
     baseFeeMinor?: number
     totalCourtCostMinor?: number
@@ -433,6 +437,9 @@ export async function updateSession(
         ...(input.courtDetails !== undefined ? { courtDetails: input.courtDetails } : {}),
         ...(input.notes !== undefined ? { notes: input.notes } : {}),
         maxPlayers: nextMaxPlayers,
+        ...(input.maxWaitlistPlayers !== undefined
+          ? { maxWaitlistPlayers: input.maxWaitlistPlayers }
+          : {}),
         ...(input.pricingMode !== undefined ? { pricingMode: input.pricingMode } : {}),
         ...(input.baseFeeMinor !== undefined ? { baseFeeMinor: input.baseFeeMinor } : {}),
         ...(input.totalCourtCostMinor !== undefined
@@ -532,6 +539,7 @@ export async function getPublicInviteByToken(token: string, actor?: ParticipantA
       courtDetails: session.courtDetails,
       notes: session.notes,
       maxPlayers: session.maxPlayers,
+      maxWaitlistPlayers: session.maxWaitlistPlayers,
       pricingMode: session.pricingMode,
       baseFeeMinor: session.baseFeeMinor,
       totalCourtCostMinor: session.totalCourtCostMinor,

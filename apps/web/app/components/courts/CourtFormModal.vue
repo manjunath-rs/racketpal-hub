@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CourtSurface } from '@racketpal/shared'
+import { Trash2 } from 'lucide-vue-next'
 import type { SavedCourt } from './CourtCard.vue'
 
 const open = defineModel<boolean>({ default: false })
@@ -7,16 +8,15 @@ const open = defineModel<boolean>({ default: false })
 const props = withDefaults(
   defineProps<{
     court?: SavedCourt | null
-    groupId?: string | null
   }>(),
   {
     court: null,
-    groupId: null,
   },
 )
 
 const emit = defineEmits<{
   saved: [court: SavedCourt]
+  removed: [courtId: string]
 }>()
 
 const { request, extractApiError } = useApi()
@@ -25,12 +25,13 @@ const name = ref('')
 const address = ref('')
 const mapsUrl = ref('')
 const defaultCourtNumber = ref('')
+const hallNumber = ref('')
 const surfaceType = ref<CourtSurface>('wooden')
-const hourlyRateMajor = ref<number | string>(500)
 const defaultPlayersPerCourt = ref<number | string>(4)
 const notes = ref('')
 
 const saving = ref(false)
+const removing = ref(false)
 const errorMessage = ref<string | null>(null)
 
 const surfaceOptions = [
@@ -50,8 +51,8 @@ watch(
       address.value = c.address ?? ''
       mapsUrl.value = c.mapsUrl ?? ''
       defaultCourtNumber.value = c.defaultCourtNumber ?? ''
+      hallNumber.value = c.hallNumber ?? ''
       surfaceType.value = c.surfaceType
-      hourlyRateMajor.value = Math.round(c.hourlyRateMinor) / 100
       defaultPlayersPerCourt.value = c.defaultPlayersPerCourt
       notes.value = c.notes ?? ''
     } else {
@@ -59,8 +60,8 @@ watch(
       address.value = ''
       mapsUrl.value = ''
       defaultCourtNumber.value = ''
+      hallNumber.value = ''
       surfaceType.value = 'wooden'
-      hourlyRateMajor.value = 500
       defaultPlayersPerCourt.value = 4
       notes.value = ''
     }
@@ -73,13 +74,13 @@ async function handleSubmit() {
   errorMessage.value = null
   try {
     const payload = {
-      groupId: props.court ? props.court.groupId : props.groupId ?? null,
       name: name.value,
       address: address.value || null,
       mapsUrl: mapsUrl.value || null,
       defaultCourtNumber: defaultCourtNumber.value || null,
+      hallNumber: hallNumber.value || null,
       surfaceType: surfaceType.value,
-      hourlyRateMinor: Math.max(0, Math.round(Number(hourlyRateMajor.value || 0) * 100)),
+      hourlyRateMinor: props.court?.hourlyRateMinor ?? 0,
       currency: 'INR',
       defaultPlayersPerCourt: Math.max(2, Number(defaultPlayersPerCourt.value || 4)),
       notes: notes.value || null,
@@ -101,6 +102,21 @@ async function handleSubmit() {
     errorMessage.value = extractApiError(err, 'Failed to save court')
   } finally {
     saving.value = false
+  }
+}
+
+async function handleRemove() {
+  if (!props.court) return
+  removing.value = true
+  errorMessage.value = null
+  try {
+    await request(`/courts/${props.court.id}`, { method: 'DELETE' })
+    emit('removed', props.court.id)
+    open.value = false
+  } catch (err) {
+    errorMessage.value = extractApiError(err, 'Failed to remove court')
+  } finally {
+    removing.value = false
   }
 }
 </script>
@@ -129,11 +145,20 @@ async function handleSubmit() {
 
       <div class="grid gap-3 sm:grid-cols-2">
         <AppInput
+          id="court-hall"
+          v-model="hallNumber"
+          label="Hall no"
+          placeholder="Hall 2"
+        />
+        <AppInput
           id="court-number"
           v-model="defaultCourtNumber"
-          label="Default Court Number(s)"
+          label="Court no"
           placeholder="Court 3"
         />
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
         <AppSelect
           id="court-surface"
           v-model="surfaceType"
@@ -141,22 +166,13 @@ async function handleSubmit() {
           :options="surfaceOptions"
           required
         />
-      </div>
-
-      <div class="grid gap-3 sm:grid-cols-2">
-        <AppInput
-          id="court-rate"
-          v-model="hourlyRateMajor"
-          label="Hourly Price (₹)"
-          type="number"
-          placeholder="500"
-          required
-        />
         <AppInput
           id="court-players"
           v-model="defaultPlayersPerCourt"
-          label="Default Max Players / Court"
+          label="Default Players / Court"
           type="number"
+          :min="2"
+          :max="24"
           placeholder="4"
           required
         />
@@ -186,13 +202,26 @@ async function handleSubmit() {
     </form>
 
     <template #footer>
-      <div class="flex items-center justify-end gap-2">
-        <AppButton variant="ghost" @click="open = false">
-          Cancel
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <AppButton
+          v-if="props.court"
+          variant="danger"
+          size="sm"
+          :loading="removing"
+          :disabled="saving"
+          @click="handleRemove"
+        >
+          <Trash2 class="h-3.5 w-3.5" />
+          Remove Court
         </AppButton>
-        <AppButton type="submit" form="court-form" :loading="saving">
-          {{ props.court ? 'Save Changes' : 'Save Court' }}
-        </AppButton>
+        <div class="ml-auto flex items-center gap-2">
+          <AppButton variant="ghost" @click="open = false">
+            Cancel
+          </AppButton>
+          <AppButton type="submit" form="court-form" :loading="saving" :disabled="removing">
+            {{ props.court ? 'Save Changes' : 'Save Court' }}
+          </AppButton>
+        </div>
       </div>
     </template>
   </AppModal>

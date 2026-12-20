@@ -11,13 +11,21 @@ export interface WaitlistParticipant {
 const props = withDefaults(
   defineProps<{
     waitlist: readonly WaitlistParticipant[]
+    maxWaitlistPlayers?: number | null
     isAdmin?: boolean
     promotingId?: string | null
   }>(),
   {
+    maxWaitlistPlayers: null,
     isAdmin: false,
     promotingId: null,
   },
+)
+
+const waitlistTitle = computed(() =>
+  props.maxWaitlistPlayers != null
+    ? `Waitlist (${props.waitlist.length} / ${props.maxWaitlistPlayers})`
+    : `Waitlist (${props.waitlist.length})`,
 )
 
 const emit = defineEmits<{
@@ -27,7 +35,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <AppCard :title="`Waitlist (${waitlist.length})`" subtitle="Automatic FIFO queue — #1 is promoted first when a spot opens.">
+  <AppCard :title="waitlistTitle" subtitle="Automatic FIFO queue — #1 is promoted first when a spot opens.">
     <div
       v-if="isAdmin && waitlist.length >= 2"
       class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-500/30 bg-brand-500/10 p-3.5"

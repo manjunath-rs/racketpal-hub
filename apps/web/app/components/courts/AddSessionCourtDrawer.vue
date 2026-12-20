@@ -7,7 +7,6 @@ const open = defineModel<boolean>({ default: false })
 
 const props = defineProps<{
   sessionId: string
-  groupId?: string | null
   defaultStartTime: string
   defaultEndTime: string
   currentMaxPlayers: number
@@ -66,8 +65,7 @@ watch(open, async (isOpen) => {
   expandMaxPlayers.value = true
   saveToDirectory.value = false
   try {
-    const query = props.groupId ? `?groupId=${props.groupId}` : ''
-    const res = await request<{ courts: SavedCourt[] }>(`/courts${query}`)
+    const res = await request<{ courts: SavedCourt[] }>('/courts')
     savedCourts.value = res.courts
   } catch {
     savedCourts.value = []

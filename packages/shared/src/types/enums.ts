@@ -1,6 +1,9 @@
 export const GROUP_ROLES = ['admin', 'member'] as const
 export type GroupRole = (typeof GROUP_ROLES)[number]
 
+export const PLAYER_LEVELS = ['beginner', 'intermediate', 'proficient'] as const
+export type PlayerLevel = (typeof PLAYER_LEVELS)[number]
+
 export const COURT_SURFACES = ['wooden', 'synthetic', 'cement', 'other'] as const
 export type CourtSurface = (typeof COURT_SURFACES)[number]
 

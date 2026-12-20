@@ -283,8 +283,11 @@ export async function submitRsvp(
         targetRsvp = 'going'
         targetWaitlistPos = null
       } else {
-        const [maxPosRow] = await tx
-          .select({ maxPos: sql<number>`coalesce(max(${sessionParticipants.waitlistPosition}), 0)::int` })
+        const [waitlistStats] = await tx
+          .select({
+            total: sql<number>`count(*)::int`,
+            maxPos: sql<number>`coalesce(max(${sessionParticipants.waitlistPosition}), 0)::int`,
+          })
           .from(sessionParticipants)
           .where(
             and(
@@ -292,8 +295,24 @@ export async function submitRsvp(
               eq(sessionParticipants.rsvpStatus, 'waitlist'),
             ),
           )
+
+        const currentWaitlistCount = waitlistStats?.total ?? 0
+        if (
+          session.maxWaitlistPlayers !== null &&
+          session.maxWaitlistPlayers !== undefined &&
+          currentWaitlistCount >= session.maxWaitlistPlayers
+        ) {
+          throw new AppError(
+            409,
+            'WAITLIST_FULL',
+            session.maxWaitlistPlayers === 0
+              ? 'This session is full and has no waitlist spots available'
+              : `Waitlist is full (${currentWaitlistCount}/${session.maxWaitlistPlayers})`,
+          )
+        }
+
         targetRsvp = 'waitlist'
-        targetWaitlistPos = (maxPosRow?.maxPos ?? 0) + 1
+        targetWaitlistPos = (waitlistStats?.maxPos ?? 0) + 1
       }
     } else {
       // Switching to 'maybe' or 'declined'
@@ -574,4 +593,32 @@ export async function removeParticipant(sessionId: string, participantId: string
     promotedParticipants: txResult.promotedParticipants,
     sessionSummary: txResult.sessionSummary,
   }
+}
+
+export async function updateParticipantPaymentStatus(
+  sessionId: string,
+  participantId: string,
+  status: 'paid' | 'pending' | 'unpaid',
+) {
+  const normalizedStatus = status === 'paid' ? 'paid' : 'unpaid'
+
+  const [updated] = await db
+    .update(sessionParticipants)
+    .set({
+      paymentStatus: normalizedStatus,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(sessionParticipants.id, participantId),
+        eq(sessionParticipants.sessionId, sessionId),
+      ),
+    )
+    .returning()
+
+  if (!updated) {
+    throw new AppError(404, 'NOT_FOUND', 'Participant not found')
+  }
+
+  return { participant: updated }
 }

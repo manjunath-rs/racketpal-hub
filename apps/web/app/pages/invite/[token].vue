@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Calendar, Clock, ExternalLink, MapPin, Users, Wallet } from 'lucide-vue-next'
+import { Calendar, Clock, ExternalLink, MapPin, Users } from 'lucide-vue-next'
 import type { SessionBookedCourt } from '~/components/courts/SessionCourtsList.vue'
 import type { WaitlistParticipant } from '~/components/sessions/WaitlistPanel.vue'
 import type { PaymentStatus, PricingMode, RsvpStatus, SessionStatus } from '@racketpal/shared'
@@ -17,6 +17,7 @@ interface PublicInviteResponse {
     courtDetails: string | null
     notes: string | null
     maxPlayers: number
+    maxWaitlistPlayers: number | null
     pricingMode: PricingMode
     currency: string
     status: SessionStatus
@@ -49,7 +50,6 @@ interface PublicInviteResponse {
 
 const route = useRoute()
 const { request } = useApi()
-const { format } = useMoney()
 const { getGuestHeaders } = useGuestToken()
 
 const token = computed(() => String(route.params.token))
@@ -79,7 +79,7 @@ useSeoMeta({
       : 'Badminton Session Invite — RacketPal',
   ogDescription: () =>
     data.value
-      ? `${data.value.session.startTime.slice(0, 5)}–${data.value.session.endTime.slice(0, 5)} at ${data.value.session.venue} • ${data.value.sessionSummary.goingCount}/${data.value.sessionSummary.maxPlayers} confirmed • Est. ${format(data.value.estimatedPerPlayerMinor, data.value.session.currency)}/player`
+      ? `${data.value.session.startTime.slice(0, 5)}–${data.value.session.endTime.slice(0, 5)} at ${data.value.session.venue} • ${data.value.sessionSummary.goingCount}/${data.value.sessionSummary.maxPlayers} confirmed`
       : 'Join this badminton session on RacketPal.',
 })
 
@@ -155,13 +155,6 @@ async function handleRsvpUpdated() {
               </template>
             </span>
           </p>
-          <p class="flex items-center gap-2">
-            <Wallet class="h-4 w-4 text-brand-400" />
-            <span>
-              Est. <strong>{{ format(data.estimatedPerPlayerMinor, data.session.currency) }}</strong> / player
-              ({{ data.session.pricingMode === 'equal_split' ? 'Equal split' : 'Fixed fee' }})
-            </span>
-          </p>
         </div>
 
         <div v-if="data.courts.length > 0" class="mt-4 space-y-1.5 border-t border-slate-800 pt-3">
@@ -201,6 +194,7 @@ async function handleRsvpUpdated() {
         :going-count="data.sessionSummary.goingCount"
         :max-players="data.sessionSummary.maxPlayers"
         :waitlist-count="data.sessionSummary.waitlistCount"
+        :max-waitlist-players="data.session.maxWaitlistPlayers"
         :current-rsvp="data.myParticipant?.rsvpStatus"
         :current-waitlist-position="data.myParticipant?.waitlistPosition"
         @updated="handleRsvpUpdated"
@@ -220,12 +214,19 @@ async function handleRsvpUpdated() {
               <span class="mr-2 text-xs text-slate-500">{{ idx + 1 }}.</span>
               {{ player.displayName }}
             </span>
-            <StatusBadge :status="player.paymentStatus" />
+            <StatusBadge
+              :status="player.paymentStatus === 'paid' ? 'paid' : 'pending_approval'"
+              :label="player.paymentStatus === 'paid' ? 'Paid' : 'Pending'"
+            />
           </li>
         </ul>
       </AppCard>
 
-      <SessionsWaitlistPanel v-if="data.waitlist.length > 0" :waitlist="data.waitlist" />
+      <SessionsWaitlistPanel
+        v-if="data.waitlist.length > 0"
+        :waitlist="data.waitlist"
+        :max-waitlist-players="data.session.maxWaitlistPlayers"
+      />
     </template>
   </div>
 </template>

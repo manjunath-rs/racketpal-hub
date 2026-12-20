@@ -36,6 +36,9 @@ const listSessionsQuerySchema = z.object({
 const promoteBodySchema = z.object({
   expandIfFull: z.boolean().optional().default(true),
 })
+const updateParticipantPaymentStatusSchema = z.object({
+  paymentStatus: z.enum(['paid', 'pending', 'unpaid']),
+})
 const deleteCourtQuerySchema = z.object({
   reduceMaxPlayers: z
     .enum(['true', 'false'])
@@ -108,6 +111,25 @@ sessionsRouter.post(
       id,
       participantId,
       req.body.expandIfFull,
+    )
+    res.status(200).json(data)
+  },
+)
+
+sessionsRouter.patch(
+  '/:id/participants/:participantId/payment-status',
+  validateParams(participantParamsSchema),
+  requireUser,
+  requireSessionAdmin('id'),
+  validateBody(updateParticipantPaymentStatusSchema),
+  async (req, res) => {
+    const { id, participantId } = res.locals.validatedParams as z.infer<
+      typeof participantParamsSchema
+    >
+    const data = await rsvpService.updateParticipantPaymentStatus(
+      id,
+      participantId,
+      req.body.paymentStatus,
     )
     res.status(200).json(data)
   },

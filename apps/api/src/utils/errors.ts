@@ -5,6 +5,7 @@ export type ErrorCode =
   | 'FORBIDDEN'
   | 'NOT_FOUND'
   | 'SESSION_LOCKED'
+  | 'WAITLIST_FULL'
   | 'COURT_SLOTS_IN_USE'
   | 'PAYMENT_ALREADY_PENDING'
   | 'INVALID_FILE_TYPE'

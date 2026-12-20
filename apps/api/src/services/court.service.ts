@@ -88,6 +88,7 @@ export async function createCourt(
     address?: string | null
     mapsUrl?: string | null
     defaultCourtNumber?: string | null
+    hallNumber?: string | null
     surfaceType: CourtSurface
     hourlyRateMinor: number
     currency: string
@@ -108,6 +109,7 @@ export async function createCourt(
       address: input.address ?? null,
       mapsUrl: input.mapsUrl ?? null,
       defaultCourtNumber: input.defaultCourtNumber ?? null,
+      hallNumber: input.hallNumber ?? null,
       surfaceType: input.surfaceType,
       hourlyRateMinor: input.hourlyRateMinor,
       currency: input.currency,
@@ -132,6 +134,7 @@ export async function updateCourt(
     address?: string | null
     mapsUrl?: string | null
     defaultCourtNumber?: string | null
+    hallNumber?: string | null
     surfaceType?: CourtSurface
     hourlyRateMinor?: number
     currency?: string
@@ -160,6 +163,7 @@ export async function updateCourt(
       ...(input.defaultCourtNumber !== undefined
         ? { defaultCourtNumber: input.defaultCourtNumber }
         : {}),
+      ...(input.hallNumber !== undefined ? { hallNumber: input.hallNumber } : {}),
       ...(input.surfaceType !== undefined ? { surfaceType: input.surfaceType } : {}),
       ...(input.hourlyRateMinor !== undefined ? { hourlyRateMinor: input.hourlyRateMinor } : {}),
       ...(input.currency !== undefined ? { currency: input.currency } : {}),

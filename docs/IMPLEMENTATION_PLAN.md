@@ -69,7 +69,7 @@ Use this checklist to track progress from blueprint to production deployment. Ch
 - [x] Scaffold `packages/shared` (`@racketpal/shared`): Zod schemas (auth, group, court, session, rsvp, payment), TypeScript types, `pricing.ts`, `whatsapp.ts`
 - [x] Scaffold `apps/api`: Express 5 + TypeScript, `helmet`, `cors`, `cookie-parser`, `express-rate-limit`, Zod validation middleware, `AppError` + 4-arity `errorHandler`, `GET /api/v1/health`
 - [x] Configure Drizzle ORM (`apps/api/drizzle.config.ts`, `apps/api/src/db/index.ts`, `apps/api/src/db/schema.ts`) + generate initial SQL migration (`apps/api/drizzle/0000_*.sql`)
-- [ ] Set local `DATABASE_URL` in `apps/api/.env` and run `npm run db:migrate` against PostgreSQL
+- [x] Set local `DATABASE_URL` in `apps/api/.env` and run `npm run db:migrate` against PostgreSQL
 - [x] Scaffold `apps/web`: Nuxt 4 (`app/` directory), Tailwind CSS v4, typed `useApi.ts` client pointing to `NUXT_PUBLIC_API_BASE_URL`
 - [x] Write & pass Vitest unit tests (`@racketpal/shared`) and Supertest API core tests (`apps/api`)
 

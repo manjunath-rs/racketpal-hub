@@ -24,7 +24,7 @@ async function handleSubmit() {
       password: password.value,
       phone: phone.value || undefined,
     })
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/groups'
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
     await navigateTo(redirect)
   } catch (err) {
     errorMessage.value = extractApiError(err, 'Could not create account')
@@ -49,7 +49,7 @@ async function handleSubmit() {
         Create your account
       </h1>
       <p class="mt-1 text-sm text-slate-400">
-        Start organizing badminton sessions, saved courts, and split payments.
+        Start organizing badminton sessions, saved courts, and tracking who has paid.
       </p>
     </div>
 

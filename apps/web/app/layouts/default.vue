@@ -1,8 +1,23 @@
 <script setup lang="ts">
-import { Home, LogIn, LogOut, MapPin, Settings, Users } from 'lucide-vue-next'
+import { Bell, CheckCheck, Home, LogIn, LogOut, MapPin, Settings, Users } from 'lucide-vue-next'
+
+interface UserNotification {
+  id: string
+  type: string
+  title: string
+  body: string
+  actionUrl: string
+  isRead: boolean
+  createdAt: string
+}
 
 const route = useRoute()
-const { user, isAuthenticated, fetchMe, logout } = useAuth()
+const { request } = useApi()
+const { user, isAuthenticated, unreadNotificationCount, fetchMe, logout } = useAuth()
+
+const notifOpen = ref(false)
+const notifLoading = ref(false)
+const notifList = ref<UserNotification[]>([])
 
 onMounted(() => {
   void fetchMe()
@@ -10,7 +25,7 @@ onMounted(() => {
 
 const navItems = [
   { to: '/', label: 'Home', icon: Home },
-  { to: '/groups', label: 'Groups', icon: Users },
+  { to: '/users', label: 'Users', icon: Users },
   { to: '/courts', label: 'Courts', icon: MapPin },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
@@ -18,6 +33,42 @@ const navItems = [
 function isActive(to: string) {
   if (to === '/') return route.path === '/'
   return route.path.startsWith(to)
+}
+
+async function openNotifications() {
+  notifOpen.value = true
+  notifLoading.value = true
+  try {
+    const res = await request<{ notifications: UserNotification[]; unreadCount: number }>(
+      '/notifications',
+    )
+    notifList.value = res.notifications
+    unreadNotificationCount.value = res.unreadCount
+  } catch {
+    notifList.value = []
+  } finally {
+    notifLoading.value = false
+  }
+}
+
+async function handleOpenNotificationItem(item: UserNotification) {
+  if (!item.isRead) {
+    item.isRead = true
+    unreadNotificationCount.value = Math.max(0, unreadNotificationCount.value - 1)
+    void request(`/notifications/${item.id}/read`, { method: 'PATCH' }).catch(() => undefined)
+  }
+  notifOpen.value = false
+  await navigateTo(item.actionUrl || '/')
+}
+
+async function handleMarkAllRead() {
+  try {
+    await request('/notifications/read-all', { method: 'POST' })
+    notifList.value = notifList.value.map((n) => ({ ...n, isRead: true }))
+    unreadNotificationCount.value = 0
+  } catch {
+    // ignore
+  }
 }
 
 async function handleLogout() {
@@ -58,6 +109,20 @@ async function handleLogout() {
 
         <div class="flex items-center gap-2">
           <template v-if="isAuthenticated">
+            <button
+              type="button"
+              class="relative inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-900 hover:text-white"
+              aria-label="Notifications"
+              @click="openNotifications"
+            >
+              <Bell class="h-4 w-4" />
+              <span
+                v-if="unreadNotificationCount > 0"
+                class="absolute -right-0.5 -top-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-slate-950"
+              >
+                {{ unreadNotificationCount > 9 ? '9+' : unreadNotificationCount }}
+              </span>
+            </button>
             <span class="hidden text-xs font-medium text-slate-400 md:inline">
               {{ user?.name }}
             </span>
@@ -79,6 +144,52 @@ async function handleLogout() {
     <main class="mx-auto max-w-4xl px-4 py-6">
       <slot />
     </main>
+
+    <AppModal
+      v-model="notifOpen"
+      title="Notifications"
+      subtitle="Weekly session registration invites and waitlist updates."
+    >
+      <div v-if="notifLoading" class="space-y-2">
+        <div v-for="n in 3" :key="n" class="h-14 animate-pulse rounded-xl bg-surface-950/70" />
+      </div>
+
+      <div v-else-if="notifList.length === 0" class="py-6 text-center text-xs text-slate-400">
+        No notifications yet.
+      </div>
+
+      <ul v-else class="divide-y divide-slate-800/80">
+        <li v-for="item in notifList" :key="item.id" class="py-2.5 first:pt-0 last:pb-0">
+          <button
+            type="button"
+            class="w-full rounded-xl p-2 text-left transition hover:bg-surface-950/70"
+            @click="handleOpenNotificationItem(item)"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <p :class="['text-sm font-semibold', item.isRead ? 'text-slate-300' : 'text-white']">
+                {{ item.title }}
+              </p>
+              <span
+                v-if="!item.isRead"
+                class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-400"
+              />
+            </div>
+            <p class="mt-1 text-xs text-slate-400">
+              {{ item.body }}
+            </p>
+          </button>
+        </li>
+      </ul>
+
+      <template v-if="unreadNotificationCount > 0" #footer>
+        <div class="flex justify-end">
+          <AppButton variant="secondary" size="sm" @click="handleMarkAllRead">
+            <CheckCheck class="h-3.5 w-3.5" />
+            Mark all as read
+          </AppButton>
+        </div>
+      </template>
+    </AppModal>
 
     <!-- Mobile bottom navigation -->
     <nav

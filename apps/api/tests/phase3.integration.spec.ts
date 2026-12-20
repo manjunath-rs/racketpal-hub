@@ -136,7 +136,23 @@ describeIfDb('Phase 3 Integration — Concurrency, FIFO Waitlist & + Add Court',
     expect(removeFail.status).toBe(409)
     expect(removeFail.body.error.code).toBe('COURT_SLOTS_IN_USE')
 
-    // 7. Guest creates an account and claims their guest participation
+    // 7. Organizer can toggle a participant between Paid and Pending
+    const targetParticipantId = wl1.body.participant.id as string
+    const markPaidRes = await request(app)
+      .patch(`/api/v1/sessions/${sessionId}/participants/${targetParticipantId}/payment-status`)
+      .set('Authorization', `Bearer ${hostToken}`)
+      .send({ paymentStatus: 'paid' })
+    expect(markPaidRes.status).toBe(200)
+    expect(markPaidRes.body.participant.paymentStatus).toBe('paid')
+
+    const markPendingRes = await request(app)
+      .patch(`/api/v1/sessions/${sessionId}/participants/${targetParticipantId}/payment-status`)
+      .set('Authorization', `Bearer ${hostToken}`)
+      .send({ paymentStatus: 'pending' })
+    expect(markPendingRes.status).toBe(200)
+    expect(markPendingRes.body.participant.paymentStatus).toBe('unpaid')
+
+    // 8. Guest creates an account and claims their guest participation
     const regGuest = await request(app).post('/api/v1/auth/register').send({
       name: 'Claimed Guest',
       email: guestClaimEmail,

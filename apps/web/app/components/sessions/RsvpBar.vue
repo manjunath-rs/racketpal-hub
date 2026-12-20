@@ -8,6 +8,7 @@ const props = defineProps<{
   goingCount: number
   maxPlayers: number
   waitlistCount: number
+  maxWaitlistPlayers?: number | null
   currentRsvp?: RsvpStatus | null
   currentWaitlistPosition?: number | null
 }>()
@@ -36,6 +37,14 @@ const isFullForNewGoing = computed(
   () => props.goingCount >= props.maxPlayers && props.currentRsvp !== 'going',
 )
 
+const isWaitlistFull = computed(
+  () =>
+    isFullForNewGoing.value &&
+    props.currentRsvp !== 'waitlist' &&
+    props.maxWaitlistPlayers != null &&
+    props.waitlistCount >= props.maxWaitlistPlayers,
+)
+
 const needsGuestIdentity = computed(
   () => !isAuthenticated.value && !getGuestToken(props.sessionId),
 )
@@ -44,6 +53,9 @@ const goingButtonLabel = computed(() => {
   if (props.currentRsvp === 'going') return "You're Going"
   if (props.currentRsvp === 'waitlist') {
     return `On Waitlist (#${props.currentWaitlistPosition ?? props.waitlistCount})`
+  }
+  if (isWaitlistFull.value) {
+    return props.maxWaitlistPlayers === 0 ? 'Session Full' : 'Waitlist Full'
   }
   if (isFullForNewGoing.value) {
     return `Join Waitlist (#${props.waitlistCount + 1})`
@@ -133,7 +145,7 @@ async function submit(action: RsvpAction) {
           :variant="currentRsvp === 'going' || !isFullForNewGoing ? 'primary' : 'secondary'"
           full-width
           :loading="submitting === 'going'"
-          :disabled="submitting !== null"
+          :disabled="submitting !== null || isWaitlistFull"
           @click="submit('going')"
         >
           <Clock v-if="isFullForNewGoing || currentRsvp === 'waitlist'" class="h-4 w-4" />

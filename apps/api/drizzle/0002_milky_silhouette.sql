@@ -1,0 +1,1 @@
+ALTER TABLE "courts" ADD COLUMN "hall_number" varchar(80);

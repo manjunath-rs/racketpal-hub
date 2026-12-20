@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CourtSurface } from '@racketpal/shared'
-import { Archive, ExternalLink, MapPin, Pencil, Users } from 'lucide-vue-next'
+import { Check, ExternalLink, MapPin, Pencil, Trash2, Users, X } from 'lucide-vue-next'
 
 export interface SavedCourt {
   id: string
@@ -10,6 +10,7 @@ export interface SavedCourt {
   address: string | null
   mapsUrl: string | null
   defaultCourtNumber: string | null
+  hallNumber: string | null
   surfaceType: CourtSurface
   hourlyRateMinor: number
   currency: string
@@ -30,16 +31,21 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   edit: [court: SavedCourt]
-  archive: [court: SavedCourt]
+  remove: [court: SavedCourt]
 }>()
 
-const { format } = useMoney()
+const confirmingRemove = ref(false)
 
 const surfaceLabels: Record<CourtSurface, string> = {
   wooden: 'Wooden',
   synthetic: 'Synthetic',
   cement: 'Cement',
   other: 'Other',
+}
+
+function handleConfirmRemove() {
+  confirmingRemove.value = false
+  emit('remove', props.court)
 }
 </script>
 
@@ -57,6 +63,12 @@ const surfaceLabels: Record<CourtSurface, string> = {
             {{ surfaceLabels[props.court.surfaceType] }}
           </span>
           <span
+            v-if="props.court.hallNumber"
+            class="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-300"
+          >
+            {{ /^hall/i.test(props.court.hallNumber) ? props.court.hallNumber : `Hall ${props.court.hallNumber}` }}
+          </span>
+          <span
             v-if="props.court.defaultCourtNumber"
             class="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-300"
           >
@@ -70,13 +82,32 @@ const surfaceLabels: Record<CourtSurface, string> = {
         </p>
       </div>
 
-      <div class="shrink-0 text-right">
-        <p class="text-sm font-bold text-white">
-          {{ format(props.court.hourlyRateMinor, props.court.currency) }}
-        </p>
-        <p class="text-[11px] text-slate-400">
-          per hour
-        </p>
+      <div v-if="props.canManage && !confirmingRemove" class="flex shrink-0 items-center gap-1.5">
+        <AppButton variant="secondary" size="sm" @click="emit('edit', props.court)">
+          <Pencil class="h-3.5 w-3.5" />
+          Edit
+        </AppButton>
+        <AppButton variant="ghost" size="sm" @click="confirmingRemove = true">
+          <Trash2 class="h-3.5 w-3.5 text-rose-400" />
+          <span class="text-rose-300">Remove</span>
+        </AppButton>
+      </div>
+    </div>
+
+    <div
+      v-if="confirmingRemove"
+      class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+    >
+      <span>Remove <strong>{{ props.court.name }}</strong>?</span>
+      <div class="flex items-center gap-1.5">
+        <AppButton variant="danger" size="sm" @click="handleConfirmRemove">
+          <Check class="h-3.5 w-3.5" />
+          Remove
+        </AppButton>
+        <AppButton variant="ghost" size="sm" @click="confirmingRemove = false">
+          <X class="h-3.5 w-3.5" />
+          Cancel
+        </AppButton>
       </div>
     </div>
 
@@ -100,18 +131,5 @@ const surfaceLabels: Record<CourtSurface, string> = {
     <p v-if="props.court.notes" class="mt-2.5 rounded-lg bg-surface-950/70 px-3 py-2 text-xs text-slate-400">
       {{ props.court.notes }}
     </p>
-
-    <template v-if="props.canManage" #footer>
-      <div class="flex items-center justify-end gap-2">
-        <AppButton variant="secondary" size="sm" @click="emit('edit', props.court)">
-          <Pencil class="h-3.5 w-3.5" />
-          Edit
-        </AppButton>
-        <AppButton variant="ghost" size="sm" @click="emit('archive', props.court)">
-          <Archive class="h-3.5 w-3.5 text-rose-400" />
-          <span class="text-rose-300">Archive</span>
-        </AppButton>
-      </div>
-    </template>
   </AppCard>
 </template>

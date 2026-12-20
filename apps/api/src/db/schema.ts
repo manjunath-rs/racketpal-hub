@@ -65,6 +65,7 @@ export const notificationTypeEnum = pgEnum('notification_type', [
   'session_cancelled',
 ])
 export const pushPlatformEnum = pgEnum('push_platform', ['expo', 'fcm', 'apns'])
+export const playerLevelEnum = pgEnum('player_level', ['beginner', 'intermediate', 'proficient'])
 
 // --- 1. Users ---
 export const users = pgTable('users', {
@@ -73,6 +74,7 @@ export const users = pgTable('users', {
   email: varchar('email', { length: 255 }).unique(),
   phone: varchar('phone', { length: 30 }),
   avatarUrl: text('avatar_url'),
+  playerLevel: playerLevelEnum('player_level'),
   passwordHash: text('password_hash'),
   oauthProvider: varchar('oauth_provider', { length: 40 }),
   oauthId: varchar('oauth_id', { length: 255 }),
@@ -134,6 +136,7 @@ export const courts = pgTable(
     address: text('address'),
     mapsUrl: text('maps_url'),
     defaultCourtNumber: varchar('default_court_number', { length: 80 }),
+    hallNumber: varchar('hall_number', { length: 80 }),
     surfaceType: courtSurfaceEnum('surface_type').default('synthetic').notNull(),
     hourlyRateMinor: integer('hourly_rate_minor').default(0).notNull(),
     currency: varchar('currency', { length: 3 }).default('INR').notNull(),
@@ -226,6 +229,7 @@ export const sessions = pgTable(
     courtDetails: varchar('court_details', { length: 160 }),
     notes: text('notes'),
     maxPlayers: integer('max_players').notNull(),
+    maxWaitlistPlayers: integer('max_waitlist_players'),
     inviteToken: varchar('invite_token', { length: 48 }).notNull().unique(),
     pricingMode: pricingModeEnum('pricing_mode').default('equal_split').notNull(),
     baseFeeMinor: integer('base_fee_minor').default(0).notNull(),

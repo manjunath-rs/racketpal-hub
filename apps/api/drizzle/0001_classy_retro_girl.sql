@@ -1,0 +1,1 @@
+ALTER TABLE "sessions" ADD COLUMN "max_waitlist_players" integer;

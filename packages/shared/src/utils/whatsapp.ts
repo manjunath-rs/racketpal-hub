@@ -9,7 +9,7 @@ export interface SessionInviteShareInput {
   mapsUrl?: string | null
   goingCount: number
   maxPlayers: number
-  estimatedFeeMinor: number
+  estimatedFeeMinor?: number
   currency?: string
   inviteUrl: string
 }
@@ -70,13 +70,13 @@ export function formatSessionInviteMessage(input: SessionInviteShareInput): stri
     lines.push(`🗺️ Map: ${input.mapsUrl}`)
   }
 
-  lines.push(
-    `👥 Slots: ${input.goingCount} / ${input.maxPlayers} confirmed (${slotNote})`,
-    `💰 Est. Fee: ${formatMinorMoney(input.estimatedFeeMinor, input.currency ?? 'INR')} / player`,
-    '',
-    'Confirm your spot here:',
-    input.inviteUrl,
-  )
+  lines.push(`👥 Slots: ${input.goingCount} / ${input.maxPlayers} confirmed (${slotNote})`)
+  if (input.estimatedFeeMinor && input.estimatedFeeMinor > 0) {
+    lines.push(
+      `💰 Est. Fee: ${formatMinorMoney(input.estimatedFeeMinor, input.currency ?? 'INR')} / player`,
+    )
+  }
+  lines.push('', 'Confirm your spot here:', input.inviteUrl)
 
   return lines.join('\n')
 }

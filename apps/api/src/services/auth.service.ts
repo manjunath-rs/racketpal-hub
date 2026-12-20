@@ -1,3 +1,4 @@
+import type { PlayerLevel } from '@racketpal/shared'
 import { and, count, eq, inArray, isNull } from 'drizzle-orm'
 import { OAuth2Client } from 'google-auth-library'
 import { env } from '../config/env.js'
@@ -12,6 +13,7 @@ export interface PublicUser {
   email: string | null
   phone: string | null
   avatarUrl: string | null
+  playerLevel: PlayerLevel | null
   defaultPaymentUpi: string | null
   defaultPaymentNote: string | null
   createdAt: Date
@@ -24,6 +26,7 @@ function toPublicUser(row: typeof users.$inferSelect): PublicUser {
     email: row.email,
     phone: row.phone,
     avatarUrl: row.avatarUrl,
+    playerLevel: row.playerLevel,
     defaultPaymentUpi: row.defaultPaymentUpi,
     defaultPaymentNote: row.defaultPaymentNote,
     createdAt: row.createdAt,
@@ -282,6 +285,8 @@ export async function updateProfile(
   input: {
     name?: string
     phone?: string | null
+    avatarUrl?: string | null
+    playerLevel?: PlayerLevel | null
     defaultPaymentUpi?: string | null
     defaultPaymentNote?: string | null
   },
@@ -291,6 +296,8 @@ export async function updateProfile(
     .set({
       ...(input.name !== undefined ? { name: input.name } : {}),
       ...(input.phone !== undefined ? { phone: input.phone } : {}),
+      ...(input.avatarUrl !== undefined ? { avatarUrl: input.avatarUrl } : {}),
+      ...(input.playerLevel !== undefined ? { playerLevel: input.playerLevel } : {}),
       ...(input.defaultPaymentUpi !== undefined
         ? { defaultPaymentUpi: input.defaultPaymentUpi }
         : {}),

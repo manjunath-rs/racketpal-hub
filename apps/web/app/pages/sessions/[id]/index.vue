@@ -12,6 +12,7 @@ import {
   Check,
   Clock,
   Copy,
+  LayoutDashboard,
   Lock,
   MapPin,
   MessageCircle,
@@ -50,6 +51,7 @@ interface SessionDetailResponse {
     courtDetails: string | null
     notes: string | null
     maxPlayers: number
+    maxWaitlistPlayers: number | null
     inviteToken: string
     pricingMode: PricingMode
     baseFeeMinor: number
@@ -88,7 +90,6 @@ interface SessionDetailResponse {
 const route = useRoute()
 const config = useRuntimeConfig()
 const { request, extractApiError } = useApi()
-const { format } = useMoney()
 const { getGuestHeaders } = useGuestToken()
 
 const sessionId = computed(() => String(route.params.id))
@@ -96,6 +97,7 @@ const addCourtOpen = ref(false)
 const copied = ref(false)
 const promotingId = ref<string | null>(null)
 const removingCourtId = ref<string | null>(null)
+const updatingPaymentId = ref<string | null>(null)
 const actionError = ref<string | null>(null)
 
 const { data, pending, refresh } = await useAsyncData<SessionDetailResponse>(
@@ -105,6 +107,18 @@ const { data, pending, refresh } = await useAsyncData<SessionDetailResponse>(
       headers: getGuestHeaders(sessionId.value),
     }),
   { server: false },
+)
+
+const paidCount = computed(
+  () => data.value?.going.filter((p) => p.paymentStatus === 'paid').length ?? 0,
+)
+const pendingCount = computed(
+  () => (data.value?.going.length ?? 0) - paidCount.value,
+)
+const allPlayersRegistered = computed(() =>
+  data.value
+    ? data.value.sessionSummary.goingCount >= data.value.sessionSummary.maxPlayers
+    : false,
 )
 
 const inviteUrl = computed(() => {
@@ -120,12 +134,6 @@ const whatsAppInviteHref = computed(() => {
     .filter(Boolean)
     .join(' & ')
   const mapsUrl = data.value.courts.find((c) => c.mapsUrl)?.mapsUrl ?? null
-  const estFee =
-    data.value.going[0]?.computedAmountDueMinor ??
-    (s.pricingMode === 'fixed_per_player'
-      ? s.baseFeeMinor
-      : Math.ceil((s.totalCourtCostMinor + s.shuttleCostMinor) / Math.max(1, s.maxPlayers) / 100) *
-        100)
 
   const msg = formatSessionInviteMessage({
     title: s.title,
@@ -136,8 +144,6 @@ const whatsAppInviteHref = computed(() => {
     mapsUrl,
     goingCount: data.value.sessionSummary.goingCount,
     maxPlayers: data.value.sessionSummary.maxPlayers,
-    estimatedFeeMinor: estFee,
-    currency: s.currency,
     inviteUrl: inviteUrl.value,
   })
   return buildWhatsAppUrl(msg)
@@ -165,6 +171,30 @@ async function handlePromote(item: WaitlistParticipant) {
     actionError.value = extractApiError(err, 'Could not promote waitlisted player')
   } finally {
     promotingId.value = null
+  }
+}
+
+async function handleSetPaymentStatus(
+  player: SessionParticipantItem,
+  nextStatus: 'paid' | 'pending',
+) {
+  const isCurrentlyPaid = player.paymentStatus === 'paid'
+  if ((nextStatus === 'paid' && isCurrentlyPaid) || (nextStatus === 'pending' && !isCurrentlyPaid)) {
+    return
+  }
+
+  updatingPaymentId.value = player.id
+  actionError.value = null
+  try {
+    await request(`/sessions/${sessionId.value}/participants/${player.id}/payment-status`, {
+      method: 'PATCH',
+      body: { paymentStatus: nextStatus },
+    })
+    player.paymentStatus = nextStatus === 'paid' ? 'paid' : 'unpaid'
+  } catch (err) {
+    actionError.value = extractApiError(err, 'Could not update player status')
+  } finally {
+    updatingPaymentId.value = null
   }
 }
 
@@ -248,6 +278,12 @@ async function setSessionStatus(status: SessionStatus) {
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <NuxtLink :to="`/sessions/${sessionId}/dashboard`">
+              <AppButton variant="primary" size="sm">
+                <LayoutDashboard class="h-4 w-4" />
+                Players Dashboard
+              </AppButton>
+            </NuxtLink>
             <AppButton variant="secondary" size="sm" @click="copyInvite">
               <Check v-if="copied" class="h-4 w-4 text-brand-400" />
               <Copy v-else class="h-4 w-4" />
@@ -265,11 +301,10 @@ async function setSessionStatus(status: SessionStatus) {
         <template v-if="data.isAdmin" #footer>
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span class="text-slate-400">
-              Total Pool:
-              <strong class="text-white">
-                {{ format(data.session.totalCourtCostMinor + data.session.shuttleCostMinor, data.session.currency) }}
-              </strong>
-              (Court {{ format(data.session.totalCourtCostMinor, data.session.currency) }} + Shuttles {{ format(data.session.shuttleCostMinor, data.session.currency) }})
+              Payment Status:
+              <strong class="text-emerald-300">{{ paidCount }} Paid</strong>
+              •
+              <strong class="text-amber-300">{{ pendingCount }} Pending</strong>
             </span>
 
             <div class="flex flex-wrap items-center gap-2">
@@ -306,11 +341,40 @@ async function setSessionStatus(status: SessionStatus) {
       </AppCard>
 
       <div
+        v-if="allPlayersRegistered"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3.5"
+      >
+        <div class="text-xs text-emerald-200">
+          <p class="font-semibold text-white">
+            All {{ data.sessionSummary.maxPlayers }} players are registered!
+          </p>
+          <p class="mt-0.5 text-emerald-200/80">
+            View registered &amp; waiting list players with payment status in one place.
+          </p>
+        </div>
+        <NuxtLink :to="`/sessions/${sessionId}/dashboard`">
+          <AppButton size="sm">
+            <LayoutDashboard class="h-4 w-4" />
+            Open Players Dashboard
+          </AppButton>
+        </NuxtLink>
+      </div>
+
+      <div
         v-if="actionError"
         class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300"
       >
         {{ actionError }}
       </div>
+
+      <!-- Dynamic #ofPlayers & #ofwaitlist Controls -->
+      <SessionsCapacityControls
+        v-if="data.isAdmin"
+        :session-id="data.session.id"
+        :max-players="data.sessionSummary.maxPlayers"
+        :max-waitlist-players="data.session.maxWaitlistPlayers"
+        @updated="() => refresh()"
+      />
 
       <!-- RSVP Bar -->
       <SessionsRsvpBar
@@ -319,6 +383,7 @@ async function setSessionStatus(status: SessionStatus) {
         :going-count="data.sessionSummary.goingCount"
         :max-players="data.sessionSummary.maxPlayers"
         :waitlist-count="data.sessionSummary.waitlistCount"
+        :max-waitlist-players="data.session.maxWaitlistPlayers"
         :current-rsvp="data.myParticipant?.rsvpStatus"
         :current-waitlist-position="data.myParticipant?.waitlistPosition"
         @updated="() => refresh()"
@@ -337,7 +402,7 @@ async function setSessionStatus(status: SessionStatus) {
       <!-- Confirmed Players Roster -->
       <AppCard
         :title="`Confirmed Players (${data.going.length} / ${data.sessionSummary.maxPlayers})`"
-        :subtitle="data.session.paymentUpi ? `Pay via UPI: ${data.session.paymentUpi}` : undefined"
+        :subtitle="data.going.length > 0 ? `${paidCount} Paid • ${pendingCount} Pending` : undefined"
       >
         <div v-if="data.going.length === 0" class="py-4 text-center text-xs text-slate-500">
           No confirmed players yet. Share the invite link to fill spots!
@@ -355,17 +420,48 @@ async function setSessionStatus(status: SessionStatus) {
                   {{ player.displayName }}
                   <span v-if="player.isGuest" class="ml-1 text-[11px] font-normal text-slate-400">(Guest)</span>
                 </p>
-                <p v-if="player.adjustmentReason" class="text-[11px] text-slate-400">
-                  {{ player.adjustmentReason }}
-                </p>
               </div>
             </div>
 
             <div class="flex items-center gap-2.5">
-              <span class="text-sm font-semibold text-slate-200">
-                {{ format(player.computedAmountDueMinor, data.session.currency) }}
-              </span>
-              <StatusBadge :status="player.paymentStatus" />
+              <div
+                v-if="data.isAdmin"
+                class="inline-flex items-center rounded-lg border border-slate-800 bg-surface-950 p-0.5 text-xs font-medium"
+                role="group"
+                :aria-label="`Payment status for ${player.displayName}`"
+              >
+                <button
+                  type="button"
+                  :disabled="updatingPaymentId === player.id"
+                  :class="[
+                    'rounded-md px-2.5 py-1 transition disabled:opacity-50',
+                    player.paymentStatus === 'paid'
+                      ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-inset ring-emerald-500/40'
+                      : 'text-slate-400 hover:text-white',
+                  ]"
+                  @click="handleSetPaymentStatus(player, 'paid')"
+                >
+                  Paid
+                </button>
+                <button
+                  type="button"
+                  :disabled="updatingPaymentId === player.id"
+                  :class="[
+                    'rounded-md px-2.5 py-1 transition disabled:opacity-50',
+                    player.paymentStatus !== 'paid'
+                      ? 'bg-amber-500/20 text-amber-300 ring-1 ring-inset ring-amber-500/40'
+                      : 'text-slate-400 hover:text-white',
+                  ]"
+                  @click="handleSetPaymentStatus(player, 'pending')"
+                >
+                  Pending
+                </button>
+              </div>
+              <StatusBadge
+                v-else
+                :status="player.paymentStatus === 'paid' ? 'paid' : 'pending_approval'"
+                :label="player.paymentStatus === 'paid' ? 'Paid' : 'Pending'"
+              />
               <AppButton
                 v-if="data.isAdmin"
                 variant="ghost"
@@ -382,6 +478,7 @@ async function setSessionStatus(status: SessionStatus) {
       <!-- Waitlist Queue -->
       <SessionsWaitlistPanel
         :waitlist="data.waitlist"
+        :max-waitlist-players="data.session.maxWaitlistPlayers"
         :is-admin="data.isAdmin"
         :promoting-id="promotingId"
         @promote="handlePromote"
@@ -393,7 +490,6 @@ async function setSessionStatus(status: SessionStatus) {
         v-if="data.isAdmin"
         v-model="addCourtOpen"
         :session-id="data.session.id"
-        :group-id="data.session.groupId"
         :default-start-time="data.session.startTime"
         :default-end-time="data.session.endTime"
         :current-max-players="data.sessionSummary.maxPlayers"

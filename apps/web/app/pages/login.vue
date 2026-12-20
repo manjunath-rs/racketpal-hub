@@ -29,7 +29,7 @@ async function handleSubmit() {
   loading.value = true
   try {
     await login({ email: email.value, password: password.value })
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/groups'
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
     await navigateTo(redirect)
   } catch (err) {
     errorMessage.value = extractApiError(err, 'Invalid email or password')
@@ -54,7 +54,7 @@ async function handleSubmit() {
         Welcome back
       </h1>
       <p class="mt-1 text-sm text-slate-400">
-        Sign in to manage your badminton groups, saved courts, and payments.
+        Sign in to manage your badminton sessions, saved courts, and player status.
       </p>
     </div>
 
