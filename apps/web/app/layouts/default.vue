@@ -14,6 +14,7 @@ interface UserNotification {
 const route = useRoute()
 const { request } = useApi()
 const { user, isAuthenticated, unreadNotificationCount, fetchMe, logout } = useAuth()
+const { openLogin } = useLoginModal()
 
 const notifOpen = ref(false)
 const notifLoading = ref(false)
@@ -73,7 +74,8 @@ async function handleMarkAllRead() {
 
 async function handleLogout() {
   await logout()
-  await navigateTo('/login')
+  await navigateTo('/')
+  openLogin()
 }
 </script>
 
@@ -131,12 +133,10 @@ async function handleLogout() {
               <span class="hidden sm:inline">Sign Out</span>
             </AppButton>
           </template>
-          <NuxtLink v-else to="/login">
-            <AppButton variant="primary" size="sm">
-              <LogIn class="h-4 w-4" />
-              Sign In
-            </AppButton>
-          </NuxtLink>
+          <AppButton v-else variant="primary" size="sm" @click="openLogin()">
+            <LogIn class="h-4 w-4" />
+            Sign In
+          </AppButton>
         </div>
       </div>
     </header>

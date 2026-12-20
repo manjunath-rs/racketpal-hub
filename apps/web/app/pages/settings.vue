@@ -6,6 +6,7 @@ import { getInitials, resizePhotoToDataUrl } from '~/utils/image'
 definePageMeta({ middleware: 'auth' })
 
 const { user, updateProfile, logoutAll } = useAuth()
+const { openLogin } = useLoginModal()
 const { extractApiError } = useApi()
 
 const name = ref(user.value?.name ?? '')
@@ -71,7 +72,8 @@ async function handleSave() {
 
 async function handleLogoutAll() {
   await logoutAll()
-  await navigateTo('/login')
+  await navigateTo('/')
+  openLogin()
 }
 </script>
 

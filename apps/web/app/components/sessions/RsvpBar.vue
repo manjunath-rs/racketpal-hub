@@ -18,6 +18,7 @@ const emit = defineEmits<{
 }>()
 
 const { isAuthenticated } = useAuth()
+const { openLogin } = useLoginModal()
 const { request, extractApiError } = useApi()
 const { getGuestHeaders, getGuestToken, saveGuestToken } = useGuestToken()
 
@@ -117,9 +118,13 @@ async function submit(action: RsvpAction) {
       >
         <p class="text-xs text-slate-400">
           Quick Guest RSVP (no account needed) — or
-          <NuxtLink to="/login" class="font-semibold text-brand-400 hover:underline">
+          <button
+            type="button"
+            class="font-semibold text-brand-400 hover:underline"
+            @click="openLogin()"
+          >
             Sign In
-          </NuxtLink>
+          </button>
           for Web Push alerts.
         </p>
         <div class="grid gap-3 sm:grid-cols-2">

@@ -1,4 +1,4 @@
-export default defineNuxtRouteMiddleware(async (to) => {
+export default defineNuxtRouteMiddleware(async (to, from) => {
   if (import.meta.server) return
 
   const { user, initialized, fetchMe } = useAuth()
@@ -7,9 +7,11 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (!user.value) {
-    return navigateTo({
-      path: '/login',
-      query: { redirect: to.fullPath },
-    })
+    const { openLogin } = useLoginModal()
+    openLogin(to.fullPath)
+    if (from.fullPath && from.fullPath !== to.fullPath) {
+      return abortNavigation()
+    }
+    return navigateTo('/')
   }
 })
