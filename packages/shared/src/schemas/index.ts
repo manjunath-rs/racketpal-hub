@@ -48,6 +48,7 @@ export const loginSchema = z.object({
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   phone: z.string().trim().max(30).nullable().optional(),
+  address: z.string().trim().max(500).nullable().optional(),
   avatarUrl: avatarUrlSchema.nullable().optional(),
   playerLevel: z.enum(PLAYER_LEVELS).nullable().optional(),
   defaultPaymentUpi: z.string().trim().max(120).nullable().optional(),

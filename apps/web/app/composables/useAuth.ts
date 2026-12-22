@@ -5,6 +5,7 @@ export interface AuthUserProfile {
   name: string
   email: string | null
   phone: string | null
+  address: string | null
   avatarUrl: string | null
   playerLevel: PlayerLevel | null
   hasPassword?: boolean
@@ -99,6 +100,7 @@ export function useAuth() {
   async function updateProfile(payload: {
     name?: string
     phone?: string | null
+    address?: string | null
     avatarUrl?: string | null
     playerLevel?: PlayerLevel | null
     defaultPaymentUpi?: string | null

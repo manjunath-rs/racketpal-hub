@@ -11,6 +11,7 @@ const { extractApiError } = useApi()
 
 const name = ref(user.value?.name ?? '')
 const phone = ref(user.value?.phone ?? '')
+const address = ref(user.value?.address ?? '')
 const avatarUrl = ref<string | null>(user.value?.avatarUrl ?? null)
 const playerLevel = ref<string>(user.value?.playerLevel ?? '')
 const photoInputRef = ref<HTMLInputElement | null>(null)
@@ -28,6 +29,7 @@ watch(
     if (!u) return
     name.value = u.name
     phone.value = u.phone ?? ''
+    address.value = u.address ?? ''
     avatarUrl.value = u.avatarUrl ?? null
     playerLevel.value = u.playerLevel ?? ''
   },
@@ -69,6 +71,7 @@ async function handleSave() {
     await updateProfile({
       name: name.value,
       phone: phone.value || null,
+      address: address.value || null,
       avatarUrl: avatarUrl.value,
       playerLevel: (playerLevel.value || null) as PlayerLevel | null,
     })
@@ -143,30 +146,41 @@ async function handlePasswordReset() {
           {{ errorMessage }}
         </div>
 
-        <div class="flex flex-wrap items-center gap-4">
+        <div class="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)_minmax(0,1fr)] md:items-stretch">
+          <!-- Column 1: Profile photo upload -->
           <div
-            class="inline-flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-700 bg-brand-500/15 text-base font-bold text-brand-300"
+            class="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-slate-800/80 bg-surface-950/60 p-4 text-center"
           >
-            <img
-              v-if="avatarUrl"
-              :src="avatarUrl"
-              :alt="name"
-              class="h-full w-full object-cover"
+            <div
+              class="inline-flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-slate-700 bg-brand-500/15 text-xl font-bold text-brand-300"
             >
-            <span v-else>{{ getInitials(name || 'U') }}</span>
-          </div>
-          <div class="space-y-1.5">
-            <p class="text-xs font-medium text-slate-300">
-              Player Photo
-            </p>
-            <div class="flex flex-wrap items-center gap-2">
-              <input
-                ref="photoInputRef"
-                type="file"
-                accept="image/*"
-                class="hidden"
-                @change="handlePhotoChange"
+              <img
+                v-if="avatarUrl"
+                :src="avatarUrl"
+                :alt="name"
+                class="h-full w-full object-cover"
               >
+              <span v-else>{{ getInitials(name || 'U') }}</span>
+            </div>
+
+            <div class="space-y-0.5">
+              <p class="text-xs font-semibold text-slate-200">
+                Player Photo
+              </p>
+              <p class="text-[11px] text-slate-500">
+                PNG, JPG or WebP
+              </p>
+            </div>
+
+            <input
+              ref="photoInputRef"
+              type="file"
+              accept="image/*"
+              class="hidden"
+              @change="handlePhotoChange"
+            >
+
+            <div class="flex w-full flex-wrap items-center justify-center gap-1.5">
               <AppButton
                 type="button"
                 variant="secondary"
@@ -174,7 +188,7 @@ async function handlePasswordReset() {
                 @click="photoInputRef?.click()"
               >
                 <Camera class="h-3.5 w-3.5" />
-                {{ avatarUrl ? 'Change Photo' : 'Upload Photo' }}
+                {{ avatarUrl ? 'Change' : 'Upload Photo' }}
               </AppButton>
               <AppButton
                 v-if="avatarUrl"
@@ -187,26 +201,42 @@ async function handlePasswordReset() {
               </AppButton>
             </div>
           </div>
+
+          <!-- Column 2: Basic details -->
+          <div class="space-y-4">
+            <AppInput id="prof-name" v-model="name" label="Display Name" required />
+            <AppInput
+              id="prof-phone"
+              v-model="phone"
+              label="Phone / WhatsApp"
+              type="tel"
+              placeholder="+91 98765 43210"
+            />
+            <AppSelect
+              id="prof-level"
+              v-model="playerLevel"
+              label="Self-Rating"
+              :options="levelOptions"
+            />
+          </div>
+
+          <!-- Column 3: Address section -->
+          <div class="flex flex-col space-y-1.5">
+            <label for="prof-address" class="block text-xs font-medium text-slate-300">
+              Address
+            </label>
+            <textarea
+              id="prof-address"
+              v-model="address"
+              rows="6"
+              maxlength="500"
+              placeholder="House / Flat no, street, area, city, postal code..."
+              class="w-full flex-1 resize-none rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25"
+            />
+          </div>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-3">
-          <AppInput id="prof-name" v-model="name" label="Display Name" required />
-          <AppInput
-            id="prof-phone"
-            v-model="phone"
-            label="Phone / WhatsApp"
-            type="tel"
-            placeholder="+91 98765 43210"
-          />
-          <AppSelect
-            id="prof-level"
-            v-model="playerLevel"
-            label="Self-Rating"
-            :options="levelOptions"
-          />
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3 border-t border-slate-800/80 pt-4">
           <AppButton type="submit" :loading="saving">
             <Check v-if="saved" class="h-4 w-4" />
             <Save v-else class="h-4 w-4" />

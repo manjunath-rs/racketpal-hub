@@ -48,9 +48,13 @@ describeIfDb('Phase 2 Integration (PostgreSQL + Express 5)', () => {
     const updateMe = await request(app)
       .patch('/api/v1/auth/me')
       .set('Authorization', `Bearer ${adminAccessToken}`)
-      .send({ defaultPaymentUpi: 'rahul@okaxis' })
+      .send({
+        defaultPaymentUpi: 'rahul@okaxis',
+        address: '42 Sarjapur Road, Bengaluru',
+      })
     expect(updateMe.status).toBe(200)
     expect(updateMe.body.user.defaultPaymentUpi).toBe('rahul@okaxis')
+    expect(updateMe.body.user.address).toBe('42 Sarjapur Road, Bengaluru')
 
     // Rotate refresh token
     const oldRefresh = adminRefreshToken

@@ -12,6 +12,7 @@ export interface PublicUser {
   name: string
   email: string | null
   phone: string | null
+  address: string | null
   avatarUrl: string | null
   playerLevel: PlayerLevel | null
   hasPassword: boolean
@@ -26,6 +27,7 @@ function toPublicUser(row: typeof users.$inferSelect): PublicUser {
     name: row.name,
     email: row.email,
     phone: row.phone,
+    address: row.address,
     avatarUrl: row.avatarUrl,
     playerLevel: row.playerLevel,
     hasPassword: Boolean(row.passwordHash),
@@ -297,6 +299,7 @@ export async function updateProfile(
   input: {
     name?: string
     phone?: string | null
+    address?: string | null
     avatarUrl?: string | null
     playerLevel?: PlayerLevel | null
     defaultPaymentUpi?: string | null
@@ -308,6 +311,7 @@ export async function updateProfile(
     .set({
       ...(input.name !== undefined ? { name: input.name } : {}),
       ...(input.phone !== undefined ? { phone: input.phone } : {}),
+      ...(input.address !== undefined ? { address: input.address } : {}),
       ...(input.avatarUrl !== undefined ? { avatarUrl: input.avatarUrl } : {}),
       ...(input.playerLevel !== undefined ? { playerLevel: input.playerLevel } : {}),
       ...(input.defaultPaymentUpi !== undefined

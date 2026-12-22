@@ -73,6 +73,7 @@ export const users = pgTable('users', {
   name: varchar('name', { length: 120 }).notNull(),
   email: varchar('email', { length: 255 }).unique(),
   phone: varchar('phone', { length: 30 }),
+  address: text('address'),
   avatarUrl: text('avatar_url'),
   playerLevel: playerLevelEnum('player_level'),
   passwordHash: text('password_hash'),
