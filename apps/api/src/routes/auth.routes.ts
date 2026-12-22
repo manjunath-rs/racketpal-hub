@@ -1,4 +1,5 @@
 import {
+  changePasswordSchema,
   claimGuestSchema,
   loginSchema,
   refreshTokenSchema,
@@ -82,6 +83,22 @@ authRouter.patch('/me', requireUser, validateBody(updateProfileSchema), async (r
   const data = await authService.updateProfile(req.authUser!.id, req.body)
   res.status(200).json(data)
 })
+
+authRouter.post(
+  '/change-password',
+  requireUser,
+  authRateLimiter,
+  validateBody(changePasswordSchema),
+  async (req, res) => {
+    const result = await authService.changePassword(
+      req.authUser!.id,
+      req.body,
+      req.headers['user-agent'],
+    )
+    setAuthCookies(res, result.accessToken, result.refreshToken)
+    res.status(200).json({ ok: true, ...result })
+  },
+)
 
 authRouter.post('/claim-guest', requireUser, validateBody(claimGuestSchema), async (req, res) => {
   const data = await authService.claimGuestParticipations(req.authUser!.id, req.body.guestTokens)

@@ -1,4 +1,4 @@
-import { avatarUrlSchema, registerSchema } from '@racketpal/shared'
+import { avatarUrlSchema, changePasswordSchema, registerSchema } from '@racketpal/shared'
 import cookieParser from 'cookie-parser'
 import express from 'express'
 import request from 'supertest'
@@ -117,5 +117,31 @@ describe('Auth crypto & middleware (unit)', () => {
       .set('Origin', 'https://evil.example.com')
     expect(res.status).toBe(403)
     expect(res.body.error.code).toBe('FORBIDDEN')
+  })
+
+  it('validates changePasswordSchema matching confirmation and min length', () => {
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: 'OldPassword1!',
+        newPassword: 'NewPassword2!',
+        confirmPassword: 'NewPassword2!',
+      }).success,
+    ).toBe(true)
+
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: 'OldPassword1!',
+        newPassword: 'NewPassword2!',
+        confirmPassword: 'MismatchPassword!',
+      }).success,
+    ).toBe(false)
+
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: 'OldPassword1!',
+        newPassword: 'short',
+        confirmPassword: 'short',
+      }).success,
+    ).toBe(false)
   })
 })

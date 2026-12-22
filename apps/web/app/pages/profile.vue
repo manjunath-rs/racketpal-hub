@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { PlayerLevel } from '@racketpal/shared'
-import { Camera, Check, LogOut, Save } from 'lucide-vue-next'
+import { Camera, Check, KeyRound, LogOut, Save } from 'lucide-vue-next'
 import { getInitials, resizePhotoToDataUrl } from '~/utils/image'
 
 definePageMeta({ middleware: 'auth' })
 
-const { user, updateProfile, logoutAll } = useAuth()
+const { user, updateProfile, changePassword, logoutAll } = useAuth()
 const { openLogin } = useLoginModal()
 const { extractApiError } = useApi()
 
@@ -16,7 +16,7 @@ const playerLevel = ref<string>(user.value?.playerLevel ?? '')
 const photoInputRef = ref<HTMLInputElement | null>(null)
 
 const levelOptions = [
-  { label: 'Select level (optional)', value: '' },
+  { label: 'Rate your level (optional)', value: '' },
   { label: 'Beginner', value: 'beginner' },
   { label: 'Intermediate', value: 'intermediate' },
   { label: 'Proficient', value: 'proficient' },
@@ -37,6 +37,16 @@ watch(
 const saving = ref(false)
 const saved = ref(false)
 const errorMessage = ref<string | null>(null)
+
+const currentPassword = ref('')
+const newPassword = ref('')
+const confirmPassword = ref('')
+const passwordFormKey = ref(0)
+const passwordSaving = ref(false)
+const passwordSaved = ref(false)
+const passwordError = ref<string | null>(null)
+
+const requiresCurrentPassword = computed(() => user.value?.hasPassword !== false)
 
 async function handlePhotoChange(event: Event) {
   const input = event.target as HTMLInputElement
@@ -64,7 +74,7 @@ async function handleSave() {
     })
     saved.value = true
   } catch (err) {
-    errorMessage.value = extractApiError(err, 'Failed to save profile settings')
+    errorMessage.value = extractApiError(err, 'Failed to save profile details')
   } finally {
     saving.value = false
   }
@@ -75,16 +85,52 @@ async function handleLogoutAll() {
   await navigateTo('/')
   openLogin()
 }
+
+async function handlePasswordReset() {
+  passwordError.value = null
+  passwordSaved.value = false
+
+  if (requiresCurrentPassword.value && !currentPassword.value) {
+    passwordError.value = 'Please enter your current password.'
+    return
+  }
+  if (newPassword.value.length < 8) {
+    passwordError.value = 'New password must be at least 8 characters.'
+    return
+  }
+  if (newPassword.value !== confirmPassword.value) {
+    passwordError.value = 'New password and confirmation do not match.'
+    return
+  }
+
+  passwordSaving.value = true
+  try {
+    await changePassword({
+      ...(requiresCurrentPassword.value ? { currentPassword: currentPassword.value } : {}),
+      newPassword: newPassword.value,
+      confirmPassword: confirmPassword.value,
+    })
+    currentPassword.value = ''
+    newPassword.value = ''
+    confirmPassword.value = ''
+    passwordFormKey.value++
+    passwordSaved.value = true
+  } catch (err) {
+    passwordError.value = extractApiError(err, 'Failed to update password')
+  } finally {
+    passwordSaving.value = false
+  }
+}
 </script>
 
 <template>
   <div class="space-y-6">
     <div>
       <h1 class="text-2xl font-bold text-white">
-        Account Settings
+        My Profile
       </h1>
       <p class="mt-1 text-sm text-slate-400">
-        Update your display name, contact number, and active sessions.
+        Update your player photo, display name, contact number, self-rating, and active sessions.
       </p>
     </div>
 
@@ -144,18 +190,18 @@ async function handleLogoutAll() {
         </div>
 
         <div class="grid gap-4 sm:grid-cols-3">
-          <AppInput id="set-name" v-model="name" label="Display Name" required />
+          <AppInput id="prof-name" v-model="name" label="Display Name" required />
           <AppInput
-            id="set-phone"
+            id="prof-phone"
             v-model="phone"
             label="Phone / WhatsApp"
             type="tel"
             placeholder="+91 98765 43210"
           />
           <AppSelect
-            id="set-level"
+            id="prof-level"
             v-model="playerLevel"
-            label="Players Level"
+            label="Self-Rating"
             :options="levelOptions"
           />
         </div>
@@ -164,12 +210,74 @@ async function handleLogoutAll() {
           <AppButton type="submit" :loading="saving">
             <Check v-if="saved" class="h-4 w-4" />
             <Save v-else class="h-4 w-4" />
-            {{ saved ? 'Saved!' : 'Save Settings' }}
+            {{ saved ? 'Saved!' : 'Save Profile' }}
           </AppButton>
           <span v-if="user?.email" class="text-xs text-slate-500">
             Signed in as {{ user.email }}
           </span>
         </div>
+      </form>
+    </AppCard>
+
+    <AppCard
+      title="Reset Password"
+      :subtitle="
+        requiresCurrentPassword
+          ? 'Update your account password. Other active devices will be signed out for security.'
+          : 'Set a password for email sign-in in addition to Google Sign-In.'
+      "
+    >
+      <form :key="passwordFormKey" class="space-y-4" @submit.prevent="handlePasswordReset">
+        <div
+          v-if="passwordError"
+          class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+        >
+          {{ passwordError }}
+        </div>
+
+        <div
+          v-if="passwordSaved"
+          class="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200"
+        >
+          <Check class="h-4 w-4 shrink-0 text-emerald-400" />
+          <span>Password updated! Other active sessions have been signed out.</span>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-3">
+          <AppInput
+            v-if="requiresCurrentPassword"
+            id="prof-current-password"
+            v-model="currentPassword"
+            label="Current Password"
+            type="password"
+            placeholder="••••••••"
+            autocomplete="current-password"
+            required
+          />
+          <AppInput
+            id="prof-new-password"
+            v-model="newPassword"
+            label="New Password"
+            type="password"
+            placeholder="Minimum 8 characters"
+            autocomplete="new-password"
+            required
+          />
+          <AppInput
+            id="prof-confirm-password"
+            v-model="confirmPassword"
+            label="Confirm New Password"
+            type="password"
+            placeholder="Re-enter new password"
+            autocomplete="new-password"
+            required
+          />
+        </div>
+
+        <AppButton type="submit" :loading="passwordSaving">
+          <KeyRound class="h-4 w-4" />
+          {{ requiresCurrentPassword ? 'Update Password' : 'Set Password' }}
+        </AppButton>
       </form>
     </AppCard>
 

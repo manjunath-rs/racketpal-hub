@@ -68,6 +68,16 @@ const playerLevelOptions: Array<{ value: PlayerLevel; label: string }> = [
   { value: 'proficient', label: 'Proficient' },
 ]
 
+const filterRatingOptions = [
+  { value: 'all', label: 'All Ratings' },
+  ...playerLevelOptions,
+] as const
+
+const rowRatingOptions = [
+  { value: '', label: 'Select rating' },
+  ...playerLevelOptions,
+] as const
+
 const playerLevelLabels: Record<PlayerLevel, string> = {
   beginner: 'Beginner',
   intermediate: 'Intermediate',
@@ -217,7 +227,7 @@ async function handleLevelChange(user: RegisteredUserItem, rawValue: string) {
     })
     user.playerLevel = res.user.playerLevel
   } catch (err) {
-    errorMessage.value = extractApiError(err, 'Could not update player level')
+    errorMessage.value = extractApiError(err, 'Could not update self-rating')
   } finally {
     updatingUserId.value = null
   }
@@ -260,7 +270,7 @@ function downloadUsersExcel() {
     [
       { value: '#', style: 'header' },
       { value: 'Name', style: 'header' },
-      { value: 'Players Level', style: 'header' },
+      { value: 'Self-Rating', style: 'header' },
       { value: 'Email', style: 'header' },
       { value: 'Phone / WhatsApp', style: 'header' },
       { value: 'Registered On', style: 'header' },
@@ -475,18 +485,14 @@ async function handleSendNotification() {
     >
       <template #actions>
         <div class="flex flex-wrap items-center gap-2">
-          <select
-            v-model="levelFilter"
-            aria-label="Filter by player level"
-            class="min-h-9 rounded-xl border border-slate-800 bg-surface-950 px-3 text-xs text-slate-200 focus:border-brand-500 focus:outline-none"
-          >
-            <option value="all">
-              All Levels
-            </option>
-            <option v-for="opt in playerLevelOptions" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </option>
-          </select>
+          <div class="w-36">
+            <AppSelect
+              v-model="levelFilter"
+              size="sm"
+              aria-label="Filter by self-rating"
+              :options="filterRatingOptions"
+            />
+          </div>
 
           <div class="relative w-52">
             <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
@@ -537,7 +543,7 @@ async function handleSendNotification() {
                 Player
               </th>
               <th class="pb-3 pr-3">
-                Players Level
+                Self-Rating
               </th>
               <th class="pb-3 pr-3">
                 Email
@@ -596,24 +602,16 @@ async function handleSendNotification() {
               </td>
 
               <td class="whitespace-nowrap py-3 pr-3">
-                <select
-                  :value="u.playerLevel ?? ''"
-                  :disabled="updatingUserId === u.id"
-                  :aria-label="`Player level for ${u.name}`"
-                  class="min-h-8 rounded-lg border border-slate-700 bg-surface-950 px-2.5 py-1 text-xs font-medium text-slate-200 transition focus:border-brand-500 focus:outline-none disabled:opacity-50"
-                  @change="handleLevelChange(u, ($event.target as HTMLSelectElement).value)"
-                >
-                  <option value="">
-                    Select level
-                  </option>
-                  <option
-                    v-for="opt in playerLevelOptions"
-                    :key="opt.value"
-                    :value="opt.value"
-                  >
-                    {{ opt.label }}
-                  </option>
-                </select>
+                <div class="w-36">
+                  <AppSelect
+                    :model-value="u.playerLevel ?? ''"
+                    size="xs"
+                    :disabled="updatingUserId === u.id"
+                    :aria-label="`Self-rating for ${u.name}`"
+                    :options="rowRatingOptions"
+                    @update:model-value="handleLevelChange(u, String($event ?? ''))"
+                  />
+                </div>
               </td>
 
               <td class="whitespace-nowrap py-3 pr-3 text-xs text-slate-300">

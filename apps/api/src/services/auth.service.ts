@@ -14,6 +14,7 @@ export interface PublicUser {
   phone: string | null
   avatarUrl: string | null
   playerLevel: PlayerLevel | null
+  hasPassword: boolean
   defaultPaymentUpi: string | null
   defaultPaymentNote: string | null
   createdAt: Date
@@ -27,6 +28,7 @@ function toPublicUser(row: typeof users.$inferSelect): PublicUser {
     phone: row.phone,
     avatarUrl: row.avatarUrl,
     playerLevel: row.playerLevel,
+    hasPassword: Boolean(row.passwordHash),
     defaultPaymentUpi: row.defaultPaymentUpi,
     defaultPaymentNote: row.defaultPaymentNote,
     createdAt: row.createdAt,
@@ -324,6 +326,85 @@ export async function updateProfile(
   }
 
   return { user: toPublicUser(updated) }
+}
+
+export async function changePassword(
+  userId: string,
+  input: {
+    currentPassword?: string
+    newPassword: string
+  },
+  deviceInfo?: string,
+) {
+  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1)
+  if (!user) {
+    throw new AppError(404, 'NOT_FOUND', 'User not found')
+  }
+
+  if (user.passwordHash) {
+    if (!input.currentPassword) {
+      throw new AppError(422, 'VALIDATION_ERROR', 'Current password is required')
+    }
+    const valid = await verifyPassword(input.currentPassword, user.passwordHash)
+    if (!valid) {
+      throw new AppError(400, 'INVALID_CURRENT_PASSWORD', 'Current password is incorrect')
+    }
+    if (input.currentPassword === input.newPassword) {
+      throw new AppError(
+        422,
+        'VALIDATION_ERROR',
+        'New password must be different from your current password',
+      )
+    }
+  }
+
+  const nextPasswordHash = await hashPassword(input.newPassword)
+
+  return db.transaction(async (tx) => {
+    const now = new Date()
+    const [updated] = await tx
+      .update(users)
+      .set({
+        passwordHash: nextPasswordHash,
+        updatedAt: now,
+      })
+      .where(eq(users.id, userId))
+      .returning()
+
+    if (!updated) {
+      throw new AppError(404, 'NOT_FOUND', 'User not found')
+    }
+
+    // Revoke all existing refresh tokens on other devices, then issue a fresh pair for this session
+    await tx
+      .update(refreshTokens)
+      .set({ revokedAt: now })
+      .where(and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)))
+
+    const rawRefreshToken = generateRefreshToken()
+    const tokenHash = hashToken(rawRefreshToken)
+    const expiresAt = new Date(Date.now() + env.JWT_REFRESH_EXPIRES_DAYS * 24 * 60 * 60 * 1000)
+
+    await tx.insert(refreshTokens).values({
+      userId: updated.id,
+      tokenHash,
+      deviceInfo: deviceInfo?.slice(0, 255) ?? null,
+      expiresAt,
+    })
+
+    const accessToken = signAccessToken({
+      sub: updated.id,
+      email: updated.email,
+      name: updated.name,
+    })
+
+    return {
+      accessToken,
+      refreshToken: rawRefreshToken,
+      expiresIn: env.JWT_ACCESS_EXPIRES_IN,
+      user: toPublicUser(updated),
+    }
+  })
 }
 
 export async function claimGuestParticipations(userId: string, guestTokens: string[]) {

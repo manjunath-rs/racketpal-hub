@@ -54,6 +54,17 @@ export const updateProfileSchema = z.object({
   defaultPaymentNote: z.string().trim().max(500).nullable().optional(),
 })
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1).max(128).optional(),
+    newPassword: z.string().min(8, 'New password must be at least 8 characters').max(128),
+    confirmPassword: z.string().min(1).max(128),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: 'New password and confirmation do not match',
+    path: ['confirmPassword'],
+  })
+
 export const refreshTokenSchema = z.object({
   refreshToken: z.string().min(1).optional(),
 })

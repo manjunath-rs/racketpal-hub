@@ -80,7 +80,54 @@ describeIfDb('Phase 2 Integration (PostgreSQL + Express 5)', () => {
       password: 'Password123!',
     })
     expect(loginRes.status).toBe(200)
+    expect(loginRes.body.user.hasPassword).toBe(true)
     adminAccessToken = loginRes.body.accessToken
+    const preChangeRefresh = loginRes.body.refreshToken as string
+
+    // Wrong current password -> 400 INVALID_CURRENT_PASSWORD
+    const wrongCurrentRes = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+      .send({
+        currentPassword: 'WrongPassword!',
+        newPassword: 'UpdatedPassword123!',
+        confirmPassword: 'UpdatedPassword123!',
+      })
+    expect(wrongCurrentRes.status).toBe(400)
+    expect(wrongCurrentRes.body.error.code).toBe('INVALID_CURRENT_PASSWORD')
+
+    // Valid password change -> 200, revokes prior refresh token, and accepts new password
+    const changePwRes = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+      .send({
+        currentPassword: 'Password123!',
+        newPassword: 'UpdatedPassword123!',
+        confirmPassword: 'UpdatedPassword123!',
+      })
+    expect(changePwRes.status).toBe(200)
+    expect(changePwRes.body.ok).toBe(true)
+    adminAccessToken = changePwRes.body.accessToken
+
+    // Prior refresh token is now revoked
+    const oldRefreshRes = await request(app)
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: preChangeRefresh })
+    expect(oldRefreshRes.status).toBe(401)
+
+    // Old password rejected, new password accepted
+    const oldPwLogin = await request(app).post('/api/v1/auth/login').send({
+      email: adminEmail,
+      password: 'Password123!',
+    })
+    expect(oldPwLogin.status).toBe(401)
+
+    const newPwLogin = await request(app).post('/api/v1/auth/login').send({
+      email: adminEmail,
+      password: 'UpdatedPassword123!',
+    })
+    expect(newPwLogin.status).toBe(200)
+    adminAccessToken = newPwLogin.body.accessToken
 
     // Register second user (member)
     const regMember = await request(app).post('/api/v1/auth/register').send({

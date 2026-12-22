@@ -7,6 +7,7 @@ export interface AuthUserProfile {
   phone: string | null
   avatarUrl: string | null
   playerLevel: PlayerLevel | null
+  hasPassword?: boolean
   defaultPaymentUpi: string | null
   defaultPaymentNote: string | null
   createdAt: string
@@ -111,6 +112,19 @@ export function useAuth() {
     return data.user
   }
 
+  async function changePassword(payload: {
+    currentPassword?: string
+    newPassword: string
+    confirmPassword: string
+  }) {
+    const data = await request<AuthTokenResponse & { ok: boolean }>('/auth/change-password', {
+      method: 'POST',
+      body: payload,
+    })
+    user.value = data.user
+    return data.user
+  }
+
   return {
     user,
     unreadNotificationCount,
@@ -122,5 +136,6 @@ export function useAuth() {
     logout,
     logoutAll,
     updateProfile,
+    changePassword,
   }
 }

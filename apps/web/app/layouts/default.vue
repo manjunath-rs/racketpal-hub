@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Bell, CheckCheck, Home, LogIn, LogOut, MapPin, Settings, Users } from 'lucide-vue-next'
+import { Bell, CheckCheck, Home, LogIn, LogOut, MapPin, Users } from 'lucide-vue-next'
+import { getInitials } from '~/utils/image'
 
 interface UserNotification {
   id: string
@@ -28,7 +29,6 @@ const navItems = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/users', label: 'Users', icon: Users },
   { to: '/courts', label: 'Courts', icon: MapPin },
-  { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
 function isActive(to: string) {
@@ -125,9 +125,31 @@ async function handleLogout() {
                 {{ unreadNotificationCount > 9 ? '9+' : unreadNotificationCount }}
               </span>
             </button>
-            <span class="hidden text-xs font-medium text-slate-400 md:inline">
-              {{ user?.name }}
-            </span>
+            <NuxtLink
+              to="/profile"
+              :class="[
+                'inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium transition ring-1 ring-inset',
+                isActive('/profile')
+                  ? 'bg-brand-500/15 text-brand-300 ring-brand-500/30'
+                  : 'text-slate-300 ring-transparent hover:bg-slate-900 hover:text-white',
+              ]"
+              title="View & edit profile"
+            >
+              <span
+                class="inline-flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-700 bg-brand-500/15 text-[11px] font-bold text-brand-300"
+              >
+                <img
+                  v-if="user?.avatarUrl"
+                  :src="user.avatarUrl"
+                  :alt="user.name"
+                  class="h-full w-full object-cover"
+                >
+                <span v-else>{{ getInitials(user?.name || 'U') }}</span>
+              </span>
+              <span class="hidden max-w-36 truncate sm:inline">
+                {{ user?.name }}
+              </span>
+            </NuxtLink>
             <AppButton variant="ghost" size="sm" @click="handleLogout">
               <LogOut class="h-4 w-4" />
               <span class="hidden sm:inline">Sign Out</span>
@@ -195,7 +217,7 @@ async function handleLogout() {
     <nav
       class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-800/90 bg-surface-950/95 backdrop-blur sm:hidden"
     >
-      <div class="grid grid-cols-4">
+      <div class="grid grid-cols-3">
         <NuxtLink
           v-for="item in navItems"
           :key="item.to"
