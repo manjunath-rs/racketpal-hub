@@ -2,12 +2,17 @@ import cookieParser from 'cookie-parser'
 import cors from 'cors'
 import express from 'express'
 import helmet from 'helmet'
-import { allowedCorsOrigins } from './config/env.js'
+import { allowedCorsOrigins, env } from './config/env.js'
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
 import { v1Router } from './routes/index.js'
+import { AppError } from './utils/errors.js'
 
 export function createApp() {
   const app = express()
+
+  if (env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1)
+  }
 
   app.use(helmet())
   app.use(
@@ -18,7 +23,7 @@ export function createApp() {
           callback(null, true)
           return
         }
-        callback(new Error(`Origin ${origin} not allowed by CORS`))
+        callback(new AppError(403, 'FORBIDDEN', `Origin ${origin} not allowed by CORS`))
       },
       credentials: true,
     }),

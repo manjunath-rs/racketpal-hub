@@ -1,13 +1,13 @@
 import type { NextFunction, Request, Response } from 'express'
-import type { ZodTypeAny } from 'zod'
+import { z, type ZodType } from 'zod'
 import { AppError } from '../utils/errors.js'
 
-export function validateBody<T extends ZodTypeAny>(schema: T) {
+export function validateBody<T extends ZodType>(schema: T) {
   return (req: Request, _res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.body)
     if (!result.success) {
       return next(
-        new AppError(422, 'VALIDATION_ERROR', 'Invalid request body', result.error.flatten()),
+        new AppError(422, 'VALIDATION_ERROR', 'Invalid request body', z.flattenError(result.error)),
       )
     }
     req.body = result.data
@@ -15,12 +15,17 @@ export function validateBody<T extends ZodTypeAny>(schema: T) {
   }
 }
 
-export function validateQuery<T extends ZodTypeAny>(schema: T) {
+export function validateQuery<T extends ZodType>(schema: T) {
   return (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.query)
     if (!result.success) {
       return next(
-        new AppError(422, 'VALIDATION_ERROR', 'Invalid query parameters', result.error.flatten()),
+        new AppError(
+          422,
+          'VALIDATION_ERROR',
+          'Invalid query parameters',
+          z.flattenError(result.error),
+        ),
       )
     }
     res.locals.validatedQuery = result.data
@@ -28,12 +33,17 @@ export function validateQuery<T extends ZodTypeAny>(schema: T) {
   }
 }
 
-export function validateParams<T extends ZodTypeAny>(schema: T) {
+export function validateParams<T extends ZodType>(schema: T) {
   return (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.params)
     if (!result.success) {
       return next(
-        new AppError(422, 'VALIDATION_ERROR', 'Invalid route parameters', result.error.flatten()),
+        new AppError(
+          422,
+          'VALIDATION_ERROR',
+          'Invalid route parameters',
+          z.flattenError(result.error),
+        ),
       )
     }
     res.locals.validatedParams = result.data

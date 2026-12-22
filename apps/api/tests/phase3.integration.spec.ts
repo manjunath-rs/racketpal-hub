@@ -83,7 +83,16 @@ describeIfDb('Phase 3 Integration — Concurrency, FIFO Waitlist & + Add Court',
     for (const r of parallelResponses) {
       expect(r.status).toBe(200)
       expect(r.body.guestToken).toBeTruthy()
+      expect(r.headers['set-cookie']?.some((c: string) => c.startsWith(`rp_guest_${sessionId}=`))).toBe(
+        true,
+      )
     }
+
+    // Anonymous caller on GET /sessions/:id does not see creator phone or payment UPI
+    const anonDetail = await request(app).get(`/api/v1/sessions/${sessionId}`)
+    expect(anonDetail.status).toBe(200)
+    expect(anonDetail.body.creator.phone).toBeNull()
+    expect(anonDetail.body.session.paymentUpi).toBeNull()
 
     const goingRes = parallelResponses.filter((r) => r.body.participant.rsvpStatus === 'going')
     const waitlistRes = parallelResponses.filter(
@@ -136,6 +145,14 @@ describeIfDb('Phase 3 Integration — Concurrency, FIFO Waitlist & + Add Court',
     expect(removeFail.status).toBe(409)
     expect(removeFail.body.error.code).toBe('COURT_SLOTS_IN_USE')
 
+    // 6b. Attempt to shrink maxPlayers below current going count via PATCH -> 409 COURT_SLOTS_IN_USE
+    const shrinkFail = await request(app)
+      .patch(`/api/v1/sessions/${sessionId}`)
+      .set('Authorization', `Bearer ${hostToken}`)
+      .send({ maxPlayers: 2 })
+    expect(shrinkFail.status).toBe(409)
+    expect(shrinkFail.body.error.code).toBe('COURT_SLOTS_IN_USE')
+
     // 7. Organizer can toggle a participant between Paid and Pending
     const targetParticipantId = wl1.body.participant.id as string
     const markPaidRes = await request(app)
@@ -165,5 +182,25 @@ describeIfDb('Phase 3 Integration — Concurrency, FIFO Waitlist & + Add Court',
       .send({ guestTokens: [guestTokenToClaim] })
     expect(claimRes.status).toBe(200)
     expect(claimRes.body.claimedCount).toBe(1)
+
+    // 9. Cancel session -> further court additions are blocked with 409 SESSION_LOCKED
+    const cancelRes = await request(app)
+      .patch(`/api/v1/sessions/${sessionId}`)
+      .set('Authorization', `Bearer ${hostToken}`)
+      .send({ status: 'cancelled' })
+    expect(cancelRes.status).toBe(200)
+
+    const addCourtAfterCancel = await request(app)
+      .post(`/api/v1/sessions/${sessionId}/courts`)
+      .set('Authorization', `Bearer ${hostToken}`)
+      .send({
+        courtName: 'PlayArena',
+        courtNumber: 'Court 3',
+        surfaceType: 'wooden',
+        courtCostMinor: 60000,
+        addedPlayerSlots: 4,
+      })
+    expect(addCourtAfterCancel.status).toBe(409)
+    expect(addCourtAfterCancel.body.error.code).toBe('SESSION_LOCKED')
   })
 })

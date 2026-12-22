@@ -50,6 +50,7 @@ interface PublicInviteResponse {
 
 const route = useRoute()
 const { request } = useApi()
+const { isAuthenticated } = useAuth()
 const { getGuestHeaders } = useGuestToken()
 
 const token = computed(() => String(route.params.token))
@@ -60,16 +61,35 @@ const { data, pending, error, refresh } = await useAsyncData<PublicInviteRespons
   () => request<PublicInviteResponse>(`/invites/${token.value}`),
 )
 
-// Re-fetch on client with X-Guest-Token if guest previously RSVP'd
-onMounted(async () => {
+async function refreshClientContext() {
   if (!data.value) return
   const guestHeaders = getGuestHeaders(data.value.session.id)
-  if (Object.keys(guestHeaders).length > 0) {
-    data.value = await request<PublicInviteResponse>(`/invites/${token.value}`, {
-      headers: guestHeaders,
-    })
+  if (Object.keys(guestHeaders).length > 0 || isAuthenticated.value) {
+    try {
+      data.value = await request<PublicInviteResponse>(`/invites/${token.value}`, {
+        headers: guestHeaders,
+      })
+    } catch {
+      // keep existing SSR data if client refresh fails
+    }
   }
+}
+
+// Re-fetch on client with X-Guest-Token or authenticated session cookie
+onMounted(() => {
+  void refreshClientContext()
 })
+
+watch(isAuthenticated, () => {
+  void refreshClientContext()
+})
+
+function paymentBadgeProps(status: PaymentStatus): { status: PaymentStatus; label?: string } {
+  if (status === 'paid') return { status: 'paid', label: 'Paid' }
+  if (status === 'waived') return { status: 'waived', label: 'Waived' }
+  if (status === 'refund_due') return { status: 'refund_due', label: 'Refund Due' }
+  return { status: 'pending_approval', label: 'Pending' }
+}
 
 useSeoMeta({
   title: () => (data.value ? `${data.value.session.title} — RacketPal` : 'Badminton Invite — RacketPal'),
@@ -214,10 +234,7 @@ async function handleRsvpUpdated() {
               <span class="mr-2 text-xs text-slate-500">{{ idx + 1 }}.</span>
               {{ player.displayName }}
             </span>
-            <StatusBadge
-              :status="player.paymentStatus === 'paid' ? 'paid' : 'pending_approval'"
-              :label="player.paymentStatus === 'paid' ? 'Paid' : 'Pending'"
-            />
+            <StatusBadge v-bind="paymentBadgeProps(player.paymentStatus)" />
           </li>
         </ul>
       </AppCard>

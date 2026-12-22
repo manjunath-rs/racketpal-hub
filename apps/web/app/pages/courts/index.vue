@@ -127,7 +127,7 @@ async function handleRemove(court: SavedCourt) {
         v-for="court in courtsList"
         :key="court.id"
         :court="court"
-        can-manage
+        :can-manage="court.canManage ?? true"
         @edit="openEdit"
         @remove="handleRemove"
       />

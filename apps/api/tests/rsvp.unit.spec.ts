@@ -38,6 +38,34 @@ describe('Phase 3 schemas & route guards (unit)', () => {
       maxPlayers: 4,
     })
     expect(invalidDate.success).toBe(false)
+
+    const invalidTimeRange = createSessionSchema.safeParse({
+      title: 'Bad Time Range',
+      sessionDate: '2026-12-20',
+      startTime: '09:00',
+      endTime: '07:00',
+      venue: 'PlayArena',
+      maxPlayers: 4,
+    })
+    expect(invalidTimeRange.success).toBe(false)
+
+    const largeCourtSession = createSessionSchema.safeParse({
+      title: 'Club Tournament',
+      sessionDate: '2026-12-20',
+      startTime: '07:00',
+      endTime: '10:00',
+      venue: 'PlayArena',
+      maxPlayers: 32,
+      courts: [
+        {
+          courtName: 'PlayArena',
+          surfaceType: 'wooden',
+          courtCostMinor: 0,
+          addedPlayerSlots: 32,
+        },
+      ],
+    })
+    expect(largeCourtSession.success).toBe(true)
   })
 
   it('validates addSessionCourtSchema defaults and rsvpSchema actions', () => {

@@ -17,6 +17,7 @@ export interface SavedCourt {
   defaultPlayersPerCourt: number
   notes: string | null
   isArchived: boolean
+  canManage?: boolean
 }
 
 const props = withDefaults(

@@ -4,6 +4,7 @@ import { Check, Minus, Plus, Save } from 'lucide-vue-next'
 const props = defineProps<{
   sessionId: string
   maxPlayers: number
+  goingCount?: number
   maxWaitlistPlayers: number | null
 }>()
 
@@ -12,6 +13,8 @@ const emit = defineEmits<{
 }>()
 
 const { request, extractApiError } = useApi()
+
+const minAllowedPlayers = computed(() => Math.max(2, props.goingCount ?? 2))
 
 const playersInput = ref<number | string>(props.maxPlayers)
 const waitlistInput = ref<number | string>(
@@ -30,7 +33,7 @@ watch(
 )
 
 const normalizedPlayers = computed(() =>
-  Math.min(64, Math.max(2, Math.round(Number(playersInput.value || 2)))),
+  Math.min(64, Math.max(minAllowedPlayers.value, Math.round(Number(playersInput.value || minAllowedPlayers.value)))),
 )
 
 const normalizedWaitlist = computed<number | null>(() => {
@@ -45,7 +48,10 @@ const hasChanges = computed(
 )
 
 function stepPlayers(delta: number) {
-  playersInput.value = Math.min(64, Math.max(2, normalizedPlayers.value + delta))
+  playersInput.value = Math.min(
+    64,
+    Math.max(minAllowedPlayers.value, normalizedPlayers.value + delta),
+  )
   saved.value = false
 }
 
@@ -102,7 +108,7 @@ async function handleSave() {
             <button
               type="button"
               class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700 bg-surface-950 text-slate-300 transition hover:border-slate-500 hover:text-white disabled:opacity-40"
-              :disabled="normalizedPlayers <= 2 || saving"
+              :disabled="normalizedPlayers <= minAllowedPlayers || saving"
               aria-label="Decrease #ofPlayers"
               @click="stepPlayers(-1)"
             >
@@ -112,7 +118,7 @@ async function handleSave() {
               id="cap-players"
               v-model="playersInput"
               type="number"
-              min="2"
+              :min="minAllowedPlayers"
               max="64"
               required
               class="h-10 w-20 rounded-xl border border-slate-700 bg-surface-950 px-3 text-center text-sm font-semibold text-white focus:border-brand-500 focus:outline-none"

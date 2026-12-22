@@ -14,6 +14,29 @@ withDefaults(
 function close() {
   open.value = false
 }
+
+function handleKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && open.value) {
+    close()
+  }
+}
+
+watch(open, (isOpen) => {
+  if (!import.meta.client) return
+  if (isOpen) {
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', handleKeydown)
+  } else {
+    document.body.style.overflow = ''
+    window.removeEventListener('keydown', handleKeydown)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (!import.meta.client) return
+  document.body.style.overflow = ''
+  window.removeEventListener('keydown', handleKeydown)
+})
 </script>
 
 <template>

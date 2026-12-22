@@ -24,13 +24,19 @@ function fillDemoUser(demoEmail: string) {
   password.value = 'Password123!'
 }
 
+function safeRedirectPath(raw: unknown): string {
+  if (typeof raw !== 'string') return '/'
+  const trimmed = raw.trim()
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed
+  return '/'
+}
+
 async function handleSubmit() {
   errorMessage.value = null
   loading.value = true
   try {
     await login({ email: email.value, password: password.value })
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
-    await navigateTo(redirect)
+    await navigateTo(safeRedirectPath(route.query.redirect))
   } catch (err) {
     errorMessage.value = extractApiError(err, 'Invalid email or password')
   } finally {

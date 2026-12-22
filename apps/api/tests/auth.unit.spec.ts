@@ -1,8 +1,10 @@
-import { registerSchema } from '@racketpal/shared'
+import { avatarUrlSchema, registerSchema } from '@racketpal/shared'
 import cookieParser from 'cookie-parser'
 import express from 'express'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
+import { createApp } from '../src/app.js'
+import { parseDurationMs } from '../src/config/env.js'
 import { requireUser } from '../src/middleware/auth.js'
 import { errorHandler } from '../src/middleware/errorHandler.js'
 import { validateBody } from '../src/middleware/validate.js'
@@ -95,5 +97,25 @@ describe('Auth crypto & middleware (unit)', () => {
     expect(res.status).toBe(422)
     expect(res.body.error.code).toBe('VALIDATION_ERROR')
     expect(res.body.error.details.fieldErrors).toBeTruthy()
+  })
+
+  it('validates avatarUrlSchema against XSS payloads and parses cookie durations', () => {
+    expect(avatarUrlSchema.safeParse('https://cdn.example.com/a.jpg').success).toBe(true)
+    expect(avatarUrlSchema.safeParse('data:image/jpeg;base64,/9j/4AAQSkZJRg==').success).toBe(true)
+    expect(avatarUrlSchema.safeParse('javascript:alert(1)').success).toBe(false)
+    expect(avatarUrlSchema.safeParse('data:text/html;base64,PHNjcmlwdD4=').success).toBe(false)
+
+    expect(parseDurationMs('15m', 1000)).toBe(15 * 60 * 1000)
+    expect(parseDurationMs('2h', 1000)).toBe(2 * 60 * 60 * 1000)
+    expect(parseDurationMs('invalid', 5000)).toBe(5000)
+  })
+
+  it('returns 403 FORBIDDEN (not 500) for disallowed CORS origins', async () => {
+    const app = createApp()
+    const res = await request(app)
+      .get('/api/v1/health?db=false')
+      .set('Origin', 'https://evil.example.com')
+    expect(res.status).toBe(403)
+    expect(res.body.error.code).toBe('FORBIDDEN')
   })
 })

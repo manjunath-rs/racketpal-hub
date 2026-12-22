@@ -1,6 +1,6 @@
 const STORAGE_KEY = 'racketpal:guest_tokens'
 
-function readTokenMap(): Record<string, string> {
+function readTokenMapFromStorage(): Record<string, string> {
   if (!import.meta.client) return {}
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -12,7 +12,7 @@ function readTokenMap(): Record<string, string> {
   }
 }
 
-function writeTokenMap(map: Record<string, string>) {
+function writeTokenMapToStorage(map: Record<string, string>) {
   if (!import.meta.client) return
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(map))
@@ -23,15 +23,22 @@ function writeTokenMap(map: Record<string, string>) {
 
 export function useGuestToken() {
   const { request } = useApi()
+  const tokenMap = useState<Record<string, string>>('guest:tokens', () => ({}))
+  const hydrated = useState<boolean>('guest:tokensHydrated', () => false)
+
+  if (import.meta.client && !hydrated.value) {
+    tokenMap.value = readTokenMapFromStorage()
+    hydrated.value = true
+  }
 
   function getGuestToken(sessionId: string): string | null {
-    return readTokenMap()[sessionId] ?? null
+    return tokenMap.value[sessionId] ?? null
   }
 
   function saveGuestToken(sessionId: string, token: string) {
-    const map = readTokenMap()
-    map[sessionId] = token
-    writeTokenMap(map)
+    const next = { ...tokenMap.value, [sessionId]: token }
+    tokenMap.value = next
+    writeTokenMapToStorage(next)
   }
 
   function getGuestHeaders(sessionId?: string): Record<string, string> {
@@ -41,7 +48,7 @@ export function useGuestToken() {
   }
 
   async function claimAllStoredTokens() {
-    const map = readTokenMap()
+    const map = import.meta.client ? { ...readTokenMapFromStorage(), ...tokenMap.value } : tokenMap.value
     const tokens = Object.values(map).filter(Boolean)
     if (tokens.length === 0) return 0
     try {
@@ -49,7 +56,8 @@ export function useGuestToken() {
         method: 'POST',
         body: { guestTokens: tokens },
       })
-      writeTokenMap({})
+      tokenMap.value = {}
+      writeTokenMapToStorage({})
       return res.claimedCount
     } catch {
       return 0

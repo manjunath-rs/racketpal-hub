@@ -35,20 +35,28 @@ interface CreatedSessionSummary {
 const config = useRuntimeConfig()
 const { request, extractApiError } = useApi()
 
-function addDaysIso(isoDate: string, days: number): string {
-  const base = new Date(`${isoDate}T00:00:00`)
-  if (Number.isNaN(base.getTime())) {
-    return new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-  }
-  base.setDate(base.getDate() + days)
-  const y = base.getFullYear()
-  const m = String(base.getMonth() + 1).padStart(2, '0')
-  const d = String(base.getDate()).padStart(2, '0')
+function formatLocalIsoDate(date: Date): string {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
 }
 
+function addDaysIso(isoDate: string, days: number): string {
+  const base = new Date(`${isoDate}T00:00:00`)
+  if (Number.isNaN(base.getTime())) {
+    const fallback = new Date()
+    fallback.setDate(fallback.getDate() + 1)
+    return formatLocalIsoDate(fallback)
+  }
+  base.setDate(base.getDate() + days)
+  return formatLocalIsoDate(base)
+}
+
 let nextSlotUid = 1
-const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+const tomorrowDate = new Date()
+tomorrowDate.setDate(tomorrowDate.getDate() + 1)
+const tomorrow = formatLocalIsoDate(tomorrowDate)
 
 const title = ref('Badminton Session')
 const savedCourts = ref<SavedCourt[]>([])
@@ -167,8 +175,19 @@ async function copyAllInvites() {
 }
 
 async function handleSubmit() {
-  submitting.value = true
   errorMessage.value = null
+  for (let i = 0; i < slots.value.length; i++) {
+    const s = slots.value[i]!
+    if (s.endTime <= s.startTime) {
+      errorMessage.value =
+        slots.value.length > 1
+          ? `Slot ${i + 1}: End time must be after start time.`
+          : 'End time must be after start time.'
+      return
+    }
+  }
+
+  submitting.value = true
   createdSessions.value = []
 
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'

@@ -74,7 +74,7 @@ const playerLevelLabels: Record<PlayerLevel, string> = {
   proficient: 'Proficient',
 }
 
-const { data, pending } = await useAsyncData(
+const { data, pending, error } = await useAsyncData(
   'registered-users-and-sessions',
   async () => {
     const [usersRes, sessionsRes] = await Promise.all([
@@ -280,7 +280,8 @@ function downloadUsersExcel() {
       ],
     ),
   ]
-  const today = new Date().toISOString().slice(0, 10)
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   downloadXlsx(`racketpal-registered-users-${today}.xlsx`, [{ name: 'Registered Users', rows }])
 }
 
@@ -348,10 +349,10 @@ async function handleSendNotification() {
     </div>
 
     <div
-      v-if="errorMessage"
+      v-if="errorMessage || error"
       class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300"
     >
-      {{ errorMessage }}
+      {{ errorMessage || extractApiError(error, 'Failed to load registered users') }}
     </div>
 
     <div

@@ -4,6 +4,7 @@ import {
   db,
   groupMembers,
   groups,
+  notifications,
   sessionCourts,
   sessionParticipants,
   sessions,
@@ -374,9 +375,28 @@ export async function getSessionDetail(sessionId: string, actor?: ParticipantAct
     ).length,
   }
 
+  const isAuthenticatedOrParticipant =
+    isAdmin || Boolean(myParticipant) || actor?.type === 'user'
+
+  const safeSession = isAuthenticatedOrParticipant
+    ? session
+    : {
+        ...session,
+        paymentUpi: null,
+        paymentInstructions: null,
+      }
+
+  const safeCreator = creator
+    ? {
+        id: creator.id,
+        name: creator.name,
+        phone: isAdmin || Boolean(myParticipant) ? creator.phone : null,
+      }
+    : { id: session.creatorId, name: 'Organizer', phone: null }
+
   return {
-    session,
-    creator: creator ?? { id: session.creatorId, name: 'Organizer', phone: null },
+    session: safeSession,
+    creator: safeCreator,
     courts: bookedCourts,
     going,
     waitlist,
@@ -425,6 +445,25 @@ export async function updateSession(
     const nextMaxPlayers = input.maxPlayers ?? existing.maxPlayers
     const nextStatus = input.status ?? existing.status
 
+    const [goingCountRow] = await tx
+      .select({ total: sql<number>`count(*)::int` })
+      .from(sessionParticipants)
+      .where(
+        and(
+          eq(sessionParticipants.sessionId, sessionId),
+          eq(sessionParticipants.rsvpStatus, 'going'),
+        ),
+      )
+    const currentGoingCount = goingCountRow?.total ?? 0
+
+    if (input.maxPlayers !== undefined && nextMaxPlayers < currentGoingCount) {
+      throw new AppError(
+        409,
+        'COURT_SLOTS_IN_USE',
+        `Cannot reduce max players to ${nextMaxPlayers} because ${currentGoingCount} players are already confirmed Going.`,
+      )
+    }
+
     const [updated] = await tx
       .update(sessions)
       .set({
@@ -460,10 +499,17 @@ export async function updateSession(
       .returning()
 
     let promoted: PromotedParticipantInfo[] = []
-    if (nextMaxPlayers > existing.maxPlayers && (nextStatus === 'open' || nextStatus === 'full')) {
-      promoted = await promoteFromWaitlistTx(tx, sessionId, nextMaxPlayers - existing.maxPlayers)
+    const isNowOpenForRsvp = nextStatus === 'open' || nextStatus === 'full'
+    const capacityIncreased = nextMaxPlayers > existing.maxPlayers
+    const reopenedFromLocked = existing.status === 'locked' && isNowOpenForRsvp
+    if (isNowOpenForRsvp && (capacityIncreased || reopenedFromLocked)) {
+      const openSlots = Math.max(0, nextMaxPlayers - currentGoingCount)
+      if (openSlots > 0) {
+        promoted = await promoteFromWaitlistTx(tx, sessionId, openSlots)
+      }
     }
 
+    let cancelledUserIds: string[] = []
     if (nextStatus === 'cancelled' && existing.status !== 'cancelled') {
       await tx
         .update(sessionParticipants)
@@ -474,6 +520,19 @@ export async function updateSession(
             eq(sessionParticipants.paymentStatus, 'paid'),
           ),
         )
+
+      const affected = await tx
+        .select({ userId: sessionParticipants.userId })
+        .from(sessionParticipants)
+        .where(
+          and(
+            eq(sessionParticipants.sessionId, sessionId),
+            inArray(sessionParticipants.rsvpStatus, ['going', 'waitlist']),
+          ),
+        )
+      cancelledUserIds = affected
+        .map((r) => r.userId)
+        .filter((uid): uid is string => Boolean(uid) && uid !== existing.creatorId)
     }
 
     await recalculateSessionPricingTx(tx, sessionId)
@@ -482,6 +541,7 @@ export async function updateSession(
     return {
       session: { ...updated!, status: summary.status },
       promoted,
+      cancelledUserIds,
       summary,
     }
   })
@@ -496,6 +556,25 @@ export async function updateSession(
       txResult.promoted,
       'capacity_expanded',
     )
+  }
+
+  if (txResult.cancelledUserIds.length > 0) {
+    const uniqueCancelled = Array.from(new Set(txResult.cancelledUserIds))
+    await db
+      .insert(notifications)
+      .values(
+        uniqueCancelled.map((uid) => ({
+          userId: uid,
+          type: 'session_cancelled' as const,
+          title: `Session Cancelled — ${txResult.session.title}`,
+          body: `${txResult.session.title} on ${txResult.session.sessionDate} has been cancelled by the organizer.`,
+          actionUrl: `/sessions/${txResult.session.id}`,
+          metadata: { sessionId: txResult.session.id },
+        })),
+      )
+      .catch((err) => {
+        console.error('[racketpal-api] Failed to persist cancellation notifications:', err)
+      })
   }
 
   return {

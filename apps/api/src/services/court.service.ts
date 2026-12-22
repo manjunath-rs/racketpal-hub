@@ -19,11 +19,14 @@ export interface ListCourtsFilters {
 
 export async function listAccessibleCourts(userId: string, filters: ListCourtsFilters = {}) {
   const memberships = await db
-    .select({ groupId: groupMembers.groupId })
+    .select({ groupId: groupMembers.groupId, role: groupMembers.role })
     .from(groupMembers)
     .where(eq(groupMembers.userId, userId))
 
   const memberGroupIds = memberships.map((m) => m.groupId)
+  const adminGroupIds = new Set(
+    memberships.filter((m) => m.role === 'admin').map((m) => m.groupId),
+  )
 
   const conditions: SQL[] = []
 
@@ -55,7 +58,12 @@ export async function listAccessibleCourts(userId: string, filters: ListCourtsFi
     .where(and(...conditions))
     .orderBy(asc(courts.name))
 
-  return { courts: rows }
+  return {
+    courts: rows.map((row) => ({
+      ...row,
+      canManage: row.groupId ? adminGroupIds.has(row.groupId) : row.createdBy === userId,
+    })),
+  }
 }
 
 async function assertCanManageGroupCourts(userId: string, groupId: string) {
@@ -198,6 +206,30 @@ export async function archiveCourt(userId: string, courtId: string) {
 
 // --- Multi-Court Session Expansion ("+ Add Court") ---
 
+function computeHourlyRateMinor(
+  courtCostMinor: number,
+  startTime: string,
+  endTime: string,
+): number {
+  const [sh, sm] = startTime.split(':').map(Number)
+  const [eh, em] = endTime.split(':').map(Number)
+  if (
+    sh === undefined ||
+    sm === undefined ||
+    eh === undefined ||
+    em === undefined ||
+    Number.isNaN(sh) ||
+    Number.isNaN(sm) ||
+    Number.isNaN(eh) ||
+    Number.isNaN(em)
+  ) {
+    return courtCostMinor
+  }
+  const durationMinutes = eh * 60 + em - (sh * 60 + sm)
+  if (durationMinutes <= 0) return courtCostMinor
+  return Math.round(courtCostMinor / (durationMinutes / 60))
+}
+
 export async function addCourtToSession(
   sessionId: string,
   userId: string,
@@ -219,6 +251,17 @@ export async function addCourtToSession(
   const txResult = await db.transaction(async (tx) => {
     const session = await lockSessionRowTx(tx, sessionId)
 
+    if (session.status === 'completed' || session.status === 'cancelled') {
+      throw new AppError(
+        409,
+        'SESSION_LOCKED',
+        `Cannot add a court because this session is ${session.status}`,
+      )
+    }
+
+    const slotStart = input.startTime ?? session.startTime
+    const slotEnd = input.endTime ?? session.endTime
+
     let linkedCourtId = input.courtId ?? null
     if (!linkedCourtId && input.saveToDirectory) {
       const [savedCourt] = await tx
@@ -231,7 +274,7 @@ export async function addCourtToSession(
           mapsUrl: input.mapsUrl ?? null,
           defaultCourtNumber: input.courtNumber ?? null,
           surfaceType: input.surfaceType,
-          hourlyRateMinor: input.courtCostMinor,
+          hourlyRateMinor: computeHourlyRateMinor(input.courtCostMinor, slotStart, slotEnd),
           currency: session.currency,
           defaultPlayersPerCourt: input.addedPlayerSlots,
         })
@@ -329,6 +372,14 @@ export async function updateSessionCourt(
   return db.transaction(async (tx) => {
     const session = await lockSessionRowTx(tx, sessionId)
 
+    if (session.status === 'completed' || session.status === 'cancelled') {
+      throw new AppError(
+        409,
+        'SESSION_LOCKED',
+        `Cannot update courts because this session is ${session.status}`,
+      )
+    }
+
     const [existing] = await tx
       .select()
       .from(sessionCourts)
@@ -387,6 +438,14 @@ export async function removeSessionCourt(
 ) {
   return db.transaction(async (tx) => {
     const session = await lockSessionRowTx(tx, sessionId)
+
+    if (session.status === 'completed' || session.status === 'cancelled') {
+      throw new AppError(
+        409,
+        'SESSION_LOCKED',
+        `Cannot remove courts because this session is ${session.status}`,
+      )
+    }
 
     const [target] = await tx
       .select()

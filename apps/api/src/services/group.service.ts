@@ -244,37 +244,51 @@ export async function updateGroupMember(
   memberId: string,
   input: { role?: 'admin' | 'member'; nickname?: string | null },
 ) {
-  const [target] = await db
-    .select()
-    .from(groupMembers)
-    .where(and(eq(groupMembers.id, memberId), eq(groupMembers.groupId, groupId)))
-    .limit(1)
+  return db.transaction(async (tx) => {
+    // Lock group row to serialize admin-count checks
+    const [group] = await tx
+      .select({ id: groups.id })
+      .from(groups)
+      .where(eq(groups.id, groupId))
+      .for('update')
+      .limit(1)
 
-  if (!target) {
-    throw new AppError(404, 'NOT_FOUND', 'Group member not found')
-  }
-
-  if (input.role === 'member' && target.role === 'admin') {
-    const [adminCountRow] = await db
-      .select({ value: count() })
-      .from(groupMembers)
-      .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.role, 'admin')))
-
-    if (Number(adminCountRow?.value ?? 0) <= 1) {
-      throw new AppError(409, 'CONFLICT', 'Cannot demote the last remaining group admin')
+    if (!group) {
+      throw new AppError(404, 'NOT_FOUND', 'Group not found')
     }
-  }
 
-  const [updated] = await db
-    .update(groupMembers)
-    .set({
-      ...(input.role !== undefined ? { role: input.role } : {}),
-      ...(input.nickname !== undefined ? { nickname: input.nickname } : {}),
-    })
-    .where(eq(groupMembers.id, memberId))
-    .returning()
+    const [target] = await tx
+      .select()
+      .from(groupMembers)
+      .where(and(eq(groupMembers.id, memberId), eq(groupMembers.groupId, groupId)))
+      .limit(1)
 
-  return { member: updated }
+    if (!target) {
+      throw new AppError(404, 'NOT_FOUND', 'Group member not found')
+    }
+
+    if (input.role === 'member' && target.role === 'admin') {
+      const [adminCountRow] = await tx
+        .select({ value: count() })
+        .from(groupMembers)
+        .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.role, 'admin')))
+
+      if (Number(adminCountRow?.value ?? 0) <= 1) {
+        throw new AppError(409, 'CONFLICT', 'Cannot demote the last remaining group admin')
+      }
+    }
+
+    const [updated] = await tx
+      .update(groupMembers)
+      .set({
+        ...(input.role !== undefined ? { role: input.role } : {}),
+        ...(input.nickname !== undefined ? { nickname: input.nickname } : {}),
+      })
+      .where(eq(groupMembers.id, memberId))
+      .returning()
+
+    return { member: updated }
+  })
 }
 
 export async function removeGroupMember(
@@ -283,36 +297,50 @@ export async function removeGroupMember(
   actorUserId: string,
   actorRole: 'admin' | 'member',
 ) {
-  const [target] = await db
-    .select()
-    .from(groupMembers)
-    .where(and(eq(groupMembers.id, memberId), eq(groupMembers.groupId, groupId)))
-    .limit(1)
+  return db.transaction(async (tx) => {
+    // Lock group row to serialize admin-count checks
+    const [group] = await tx
+      .select({ id: groups.id })
+      .from(groups)
+      .where(eq(groups.id, groupId))
+      .for('update')
+      .limit(1)
 
-  if (!target) {
-    throw new AppError(404, 'NOT_FOUND', 'Group member not found')
-  }
-
-  const isSelf = target.userId === actorUserId
-  if (!isSelf && actorRole !== 'admin') {
-    throw new AppError(403, 'FORBIDDEN', 'Only group admins can remove other members')
-  }
-
-  if (target.role === 'admin') {
-    const [adminCountRow] = await db
-      .select({ value: count() })
-      .from(groupMembers)
-      .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.role, 'admin')))
-
-    if (Number(adminCountRow?.value ?? 0) <= 1) {
-      throw new AppError(
-        409,
-        'CONFLICT',
-        'Promote another member to admin before leaving or removing the last admin',
-      )
+    if (!group) {
+      throw new AppError(404, 'NOT_FOUND', 'Group not found')
     }
-  }
 
-  await db.delete(groupMembers).where(eq(groupMembers.id, memberId))
-  return { removedId: memberId }
+    const [target] = await tx
+      .select()
+      .from(groupMembers)
+      .where(and(eq(groupMembers.id, memberId), eq(groupMembers.groupId, groupId)))
+      .limit(1)
+
+    if (!target) {
+      throw new AppError(404, 'NOT_FOUND', 'Group member not found')
+    }
+
+    const isSelf = target.userId === actorUserId
+    if (!isSelf && actorRole !== 'admin') {
+      throw new AppError(403, 'FORBIDDEN', 'Only group admins can remove other members')
+    }
+
+    if (target.role === 'admin') {
+      const [adminCountRow] = await tx
+        .select({ value: count() })
+        .from(groupMembers)
+        .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.role, 'admin')))
+
+      if (Number(adminCountRow?.value ?? 0) <= 1) {
+        throw new AppError(
+          409,
+          'CONFLICT',
+          'Promote another member to admin before leaving or removing the last admin',
+        )
+      }
+    }
+
+    await tx.delete(groupMembers).where(eq(groupMembers.id, memberId))
+    return { removedId: memberId }
+  })
 }

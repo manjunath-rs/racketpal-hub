@@ -145,6 +145,7 @@ async function handleSubmit() {
 
         <AppInput
           id="popup-auth-password"
+          :key="mode"
           v-model="password"
           label="Password"
           type="password"

@@ -129,8 +129,8 @@ export async function loginWithGoogle(idToken: string, deviceInfo?: string) {
     .catch(() => null)
 
   const payload = ticket?.getPayload()
-  if (!payload?.sub || !payload.email) {
-    throw new AppError(401, 'UNAUTHORIZED', 'Invalid Google ID token')
+  if (!payload?.sub || !payload.email || payload.email_verified !== true) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Invalid or unverified Google ID token')
   }
 
   const normalizedEmail = payload.email.toLowerCase()
@@ -177,28 +177,25 @@ export async function loginWithGoogle(idToken: string, deviceInfo?: string) {
 export async function rotateRefreshToken(rawToken: string, deviceInfo?: string) {
   const tokenHash = hashToken(rawToken)
 
-  return db.transaction(async (tx) => {
+  const outcome = await db.transaction(async (tx) => {
     const [existing] = await tx
       .select()
       .from(refreshTokens)
       .where(eq(refreshTokens.tokenHash, tokenHash))
+      .for('update')
       .limit(1)
 
     if (!existing) {
       throw new AppError(401, 'UNAUTHORIZED', 'Invalid refresh token')
     }
 
-    // Reuse detection: if an already-revoked token is presented, revoke all sessions for this user
+    // Reuse detection: revoke all sessions and commit before throwing 401 so revocation persists
     if (existing.revokedAt) {
       await tx
         .update(refreshTokens)
         .set({ revokedAt: new Date() })
         .where(and(eq(refreshTokens.userId, existing.userId), isNull(refreshTokens.revokedAt)))
-      throw new AppError(
-        401,
-        'UNAUTHORIZED',
-        'Refresh token reuse detected. All sessions have been revoked.',
-      )
+      return { reused: true as const }
     }
 
     if (existing.expiresAt.getTime() <= Date.now()) {
@@ -239,12 +236,25 @@ export async function rotateRefreshToken(rawToken: string, deviceInfo?: string) 
     })
 
     return {
-      accessToken,
-      refreshToken: newRawRefresh,
-      expiresIn: env.JWT_ACCESS_EXPIRES_IN,
-      user: toPublicUser(user),
+      reused: false as const,
+      tokens: {
+        accessToken,
+        refreshToken: newRawRefresh,
+        expiresIn: env.JWT_ACCESS_EXPIRES_IN,
+        user: toPublicUser(user),
+      },
     }
   })
+
+  if (outcome.reused) {
+    throw new AppError(
+      401,
+      'UNAUTHORIZED',
+      'Refresh token reuse detected. All sessions have been revoked.',
+    )
+  }
+
+  return outcome.tokens
 }
 
 export async function revokeRefreshToken(rawToken?: string) {

@@ -14,6 +14,13 @@ const password = ref('')
 const loading = ref(false)
 const errorMessage = ref<string | null>(null)
 
+function safeRedirectPath(raw: unknown): string {
+  if (typeof raw !== 'string') return '/'
+  const trimmed = raw.trim()
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed
+  return '/'
+}
+
 async function handleSubmit() {
   errorMessage.value = null
   loading.value = true
@@ -24,8 +31,7 @@ async function handleSubmit() {
       password: password.value,
       phone: phone.value || undefined,
     })
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
-    await navigateTo(redirect)
+    await navigateTo(safeRedirectPath(route.query.redirect))
   } catch (err) {
     errorMessage.value = extractApiError(err, 'Could not create account')
   } finally {

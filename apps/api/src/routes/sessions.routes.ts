@@ -13,10 +13,12 @@ import {
   requireUser,
   resolveParticipantActor,
 } from '../middleware/auth.js'
+import { apiWriteRateLimiter } from '../middleware/rateLimit.js'
 import { validateBody, validateParams, validateQuery } from '../middleware/validate.js'
 import * as courtService from '../services/court.service.js'
 import * as rsvpService from '../services/rsvp.service.js'
 import * as sessionService from '../services/session.service.js'
+import { setGuestCookie } from '../utils/cookies.js'
 
 export const sessionsRouter = Router()
 
@@ -87,12 +89,16 @@ sessionsRouter.patch(
 // --- RSVP & Fixed-Cap FIFO Waitlist (User OR Guest) ---
 sessionsRouter.post(
   '/:id/rsvp',
+  apiWriteRateLimiter,
   validateParams(sessionIdParamSchema),
   resolveParticipantActor,
   validateBody(rsvpSchema),
   async (req, res) => {
     const { id } = res.locals.validatedParams as z.infer<typeof sessionIdParamSchema>
     const data = await rsvpService.submitRsvp(id, req.participantActor, req.body)
+    if (data.guestToken) {
+      setGuestCookie(res, id, data.guestToken)
+    }
     res.status(200).json(data)
   },
 )

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CourtSurface } from '@racketpal/shared'
-import { ExternalLink, MapPin, Plus, Trash2 } from 'lucide-vue-next'
+import { Check, ExternalLink, MapPin, Plus, Trash2, X } from 'lucide-vue-next'
 
 export interface SessionBookedCourt {
   id: string
@@ -37,6 +37,19 @@ const emit = defineEmits<{
 }>()
 
 const { format } = useMoney()
+const confirmingCourtId = ref<string | null>(null)
+const reduceSlotsOnRemove = ref(false)
+
+function startRemove(courtId: string) {
+  confirmingCourtId.value = courtId
+  reduceSlotsOnRemove.value = false
+}
+
+function confirmRemove(court: SessionBookedCourt) {
+  const shrink = reduceSlotsOnRemove.value
+  confirmingCourtId.value = null
+  emit('removeCourt', court, shrink)
+}
 </script>
 
 <template>
@@ -64,58 +77,85 @@ const { format } = useMoney()
       <li
         v-for="c in courts"
         :key="c.id"
-        class="flex flex-wrap items-start justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
+        class="space-y-2.5 py-3.5 first:pt-0 last:pb-0"
       >
-        <div class="space-y-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <MapPin class="h-4 w-4 text-brand-400" />
-            <span class="text-sm font-semibold text-white">
-              {{ c.courtName }}
-            </span>
-            <span
-              v-if="c.courtNumber"
-              class="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-200"
-            >
-              {{ c.courtNumber }}
-            </span>
-            <span
-              class="rounded-full bg-brand-500/15 px-2 py-0.5 text-[11px] font-medium capitalize text-brand-300"
-            >
-              {{ c.surfaceType }}
-            </span>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <MapPin class="h-4 w-4 text-brand-400" />
+              <span class="text-sm font-semibold text-white">
+                {{ c.courtName }}
+              </span>
+              <span
+                v-if="c.courtNumber"
+                class="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-200"
+              >
+                {{ c.courtNumber }}
+              </span>
+              <span
+                class="rounded-full bg-brand-500/15 px-2 py-0.5 text-[11px] font-medium capitalize text-brand-300"
+              >
+                {{ c.surfaceType }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+              <span>{{ c.startTime.slice(0, 5) }} – {{ c.endTime.slice(0, 5) }}</span>
+              <span>•</span>
+              <span class="font-medium text-slate-200">
+                {{ format(c.courtCostMinor, currency) }}
+              </span>
+              <span>•</span>
+              <span>+{{ c.addedPlayerSlots }} slots</span>
+              <a
+                v-if="c.mapsUrl"
+                :href="c.mapsUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 font-medium text-brand-400 hover:underline"
+              >
+                Map
+                <ExternalLink class="h-3 w-3" />
+              </a>
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-            <span>{{ c.startTime.slice(0, 5) }} – {{ c.endTime.slice(0, 5) }}</span>
-            <span>•</span>
-            <span class="font-medium text-slate-200">
-              {{ format(c.courtCostMinor, currency) }}
-            </span>
-            <span>•</span>
-            <span>+{{ c.addedPlayerSlots }} slots</span>
-            <a
-              v-if="c.mapsUrl"
-              :href="c.mapsUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 font-medium text-brand-400 hover:underline"
+          <div v-if="isAdmin && confirmingCourtId !== c.id" class="flex items-center gap-1.5">
+            <AppButton
+              variant="ghost"
+              size="sm"
+              :loading="removingId === c.id"
+              @click="startRemove(c.id)"
             >
-              Map
-              <ExternalLink class="h-3 w-3" />
-            </a>
+              <Trash2 class="h-3.5 w-3.5 text-rose-400" />
+              <span class="text-rose-300">Remove</span>
+            </AppButton>
           </div>
         </div>
 
-        <div v-if="isAdmin" class="flex items-center gap-1.5">
-          <AppButton
-            variant="ghost"
-            size="sm"
-            :loading="removingId === c.id"
-            @click="emit('removeCourt', c, false)"
-          >
-            <Trash2 class="h-3.5 w-3.5 text-rose-400" />
-            <span class="text-rose-300">Remove</span>
-          </AppButton>
+        <div
+          v-if="confirmingCourtId === c.id"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+        >
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input v-model="reduceSlotsOnRemove" type="checkbox" class="accent-rose-500">
+            <span>Also reduce max players by {{ c.addedPlayerSlots }} slots</span>
+          </label>
+          <div class="flex items-center gap-1.5">
+            <AppButton
+              variant="danger"
+              size="sm"
+              :loading="removingId === c.id"
+              @click="confirmRemove(c)"
+            >
+              <Check class="h-3.5 w-3.5" />
+              Remove Court
+            </AppButton>
+            <AppButton variant="ghost" size="sm" @click="confirmingCourtId = null">
+              <X class="h-3.5 w-3.5" />
+              Cancel
+            </AppButton>
+          </div>
         </div>
       </li>
     </ul>

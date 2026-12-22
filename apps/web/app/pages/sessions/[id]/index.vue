@@ -90,31 +90,43 @@ interface SessionDetailResponse {
 const route = useRoute()
 const config = useRuntimeConfig()
 const { request, extractApiError } = useApi()
+const { isAuthenticated } = useAuth()
 const { getGuestHeaders } = useGuestToken()
 
 const sessionId = computed(() => String(route.params.id))
 const addCourtOpen = ref(false)
+const confirmingCancel = ref(false)
 const copied = ref(false)
 const promotingId = ref<string | null>(null)
 const removingCourtId = ref<string | null>(null)
 const updatingPaymentId = ref<string | null>(null)
 const actionError = ref<string | null>(null)
 
-const { data, pending, refresh } = await useAsyncData<SessionDetailResponse>(
+const { data, pending, error, refresh } = await useAsyncData<SessionDetailResponse>(
   () => `session-detail-${sessionId.value}`,
   () =>
     request<SessionDetailResponse>(`/sessions/${sessionId.value}`, {
       headers: getGuestHeaders(sessionId.value),
     }),
-  { server: false },
+  { watch: [isAuthenticated], server: false },
 )
 
 const paidCount = computed(
   () => data.value?.going.filter((p) => p.paymentStatus === 'paid').length ?? 0,
 )
 const pendingCount = computed(
-  () => (data.value?.going.length ?? 0) - paidCount.value,
+  () =>
+    data.value?.going.filter(
+      (p) => p.paymentStatus !== 'paid' && p.paymentStatus !== 'waived',
+    ).length ?? 0,
 )
+
+function paymentBadgeProps(status: PaymentStatus): { status: PaymentStatus; label?: string } {
+  if (status === 'paid') return { status: 'paid', label: 'Paid' }
+  if (status === 'waived') return { status: 'waived', label: 'Waived' }
+  if (status === 'refund_due') return { status: 'refund_due', label: 'Refund Due' }
+  return { status: 'pending_approval', label: 'Pending' }
+}
 const allPlayersRegistered = computed(() =>
   data.value
     ? data.value.sessionSummary.goingCount >= data.value.sessionSummary.maxPlayers
@@ -228,6 +240,7 @@ async function handleRemoveCourt(court: SessionBookedCourt, reduceMaxPlayers: bo
 
 async function setSessionStatus(status: SessionStatus) {
   actionError.value = null
+  confirmingCancel.value = false
   try {
     await request(`/sessions/${sessionId.value}`, {
       method: 'PATCH',
@@ -242,7 +255,25 @@ async function setSessionStatus(status: SessionStatus) {
 
 <template>
   <div class="space-y-6">
-    <div v-if="pending" class="h-48 animate-pulse rounded-2xl border border-slate-800 bg-surface-900/50" />
+    <div v-if="pending && !data" class="h-48 animate-pulse rounded-2xl border border-slate-800 bg-surface-900/50" />
+
+    <AppCard v-else-if="error || !data" title="Session Unavailable">
+      <p class="text-sm text-slate-400">
+        {{ extractApiError(error, 'This session could not be loaded or no longer exists.') }}
+      </p>
+      <template #footer>
+        <div class="flex items-center gap-2">
+          <NuxtLink to="/">
+            <AppButton variant="secondary" size="sm">
+              Back to Home
+            </AppButton>
+          </NuxtLink>
+          <AppButton size="sm" @click="() => refresh()">
+            Try Again
+          </AppButton>
+        </div>
+      </template>
+    </AppCard>
 
     <template v-else-if="data">
       <!-- Header & Share Bar -->
@@ -330,10 +361,25 @@ async function setSessionStatus(status: SessionStatus) {
                 v-if="data.session.status !== 'cancelled'"
                 variant="ghost"
                 size="sm"
-                @click="setSessionStatus('cancelled')"
+                @click="confirmingCancel = true"
               >
                 <XCircle class="h-3.5 w-3.5 text-rose-400" />
                 <span class="text-rose-300">Cancel</span>
+              </AppButton>
+            </div>
+          </div>
+
+          <div
+            v-if="confirmingCancel"
+            class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+          >
+            <span>Cancel this session? Paid players will be marked <strong>Refund Due</strong> and notified.</span>
+            <div class="flex items-center gap-2">
+              <AppButton variant="danger" size="sm" @click="setSessionStatus('cancelled')">
+                Confirm Cancel
+              </AppButton>
+              <AppButton variant="ghost" size="sm" @click="confirmingCancel = false">
+                Keep Session
               </AppButton>
             </div>
           </div>
@@ -372,6 +418,7 @@ async function setSessionStatus(status: SessionStatus) {
         v-if="data.isAdmin"
         :session-id="data.session.id"
         :max-players="data.sessionSummary.maxPlayers"
+        :going-count="data.sessionSummary.goingCount"
         :max-waitlist-players="data.session.maxWaitlistPlayers"
         @updated="() => refresh()"
       />
@@ -424,8 +471,12 @@ async function setSessionStatus(status: SessionStatus) {
             </div>
 
             <div class="flex items-center gap-2.5">
+              <StatusBadge
+                v-if="player.paymentStatus === 'waived' || player.paymentStatus === 'refund_due'"
+                v-bind="paymentBadgeProps(player.paymentStatus)"
+              />
               <div
-                v-if="data.isAdmin"
+                v-else-if="data.isAdmin"
                 class="inline-flex items-center rounded-lg border border-slate-800 bg-surface-950 p-0.5 text-xs font-medium"
                 role="group"
                 :aria-label="`Payment status for ${player.displayName}`"
@@ -459,8 +510,7 @@ async function setSessionStatus(status: SessionStatus) {
               </div>
               <StatusBadge
                 v-else
-                :status="player.paymentStatus === 'paid' ? 'paid' : 'pending_approval'"
-                :label="player.paymentStatus === 'paid' ? 'Paid' : 'Pending'"
+                v-bind="paymentBadgeProps(player.paymentStatus)"
               />
               <AppButton
                 v-if="data.isAdmin"

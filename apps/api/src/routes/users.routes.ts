@@ -1,7 +1,8 @@
-import { PLAYER_LEVELS } from '@racketpal/shared'
+import { avatarUrlSchema, PLAYER_LEVELS } from '@racketpal/shared'
 import { Router } from 'express'
 import { z } from 'zod'
 import { requireUser } from '../middleware/auth.js'
+import { apiWriteRateLimiter } from '../middleware/rateLimit.js'
 import { validateBody, validateParams, validateQuery } from '../middleware/validate.js'
 import * as userService from '../services/user.service.js'
 
@@ -14,7 +15,7 @@ const listUsersQuerySchema = z.object({
 })
 
 const updateRegisteredUserSchema = z.object({
-  avatarUrl: z.string().trim().max(300_000).nullable().optional(),
+  avatarUrl: avatarUrlSchema.nullable().optional(),
   playerLevel: z.enum(PLAYER_LEVELS).nullable().optional(),
 })
 
@@ -45,6 +46,7 @@ usersRouter.patch(
 usersRouter.post(
   '/notify-session',
   requireUser,
+  apiWriteRateLimiter,
   validateBody(notifySessionSchema),
   async (req, res) => {
     const data = await userService.sendSessionRegistrationNotifications(req.authUser!.id, req.body)

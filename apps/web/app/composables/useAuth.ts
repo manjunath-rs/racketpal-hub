@@ -54,7 +54,7 @@ export function useAuth() {
     user.value = data.user
     initialized.value = true
     const { claimAllStoredTokens } = useGuestToken()
-    void claimAllStoredTokens()
+    await claimAllStoredTokens()
     return data.user
   }
 
@@ -71,7 +71,7 @@ export function useAuth() {
     user.value = data.user
     initialized.value = true
     const { claimAllStoredTokens } = useGuestToken()
-    void claimAllStoredTokens()
+    await claimAllStoredTokens()
     return data.user
   }
 

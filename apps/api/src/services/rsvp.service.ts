@@ -266,6 +266,7 @@ export async function submitRsvp(
     let targetWaitlistPos: number | null = null
     let promoted: PromotedParticipantInfo[] = []
     let nextPaymentStatus = existing?.paymentStatus ?? 'unpaid'
+    const wasAlreadyWaitlisted = existing?.rsvpStatus === 'waitlist'
 
     if (input.action === 'going') {
       if (existing?.rsvpStatus === 'going') {
@@ -282,6 +283,9 @@ export async function submitRsvp(
       } else if (currentGoingCount < session.maxPlayers) {
         targetRsvp = 'going'
         targetWaitlistPos = null
+        if (existing?.paymentStatus === 'refund_due') {
+          nextPaymentStatus = 'paid'
+        }
       } else {
         const [waitlistStats] = await tx
           .select({
@@ -316,8 +320,12 @@ export async function submitRsvp(
       }
     } else {
       // Switching to 'maybe' or 'declined'
-      if (existing?.rsvpStatus === 'going' && existing.paymentStatus === 'paid') {
-        nextPaymentStatus = 'refund_due'
+      if (existing?.rsvpStatus === 'going') {
+        if (existing.paymentStatus === 'paid') {
+          nextPaymentStatus = 'refund_due'
+        } else if (existing.paymentStatus === 'pending_approval') {
+          nextPaymentStatus = 'unpaid'
+        }
       }
     }
 
@@ -392,6 +400,7 @@ export async function submitRsvp(
       session: { id: session.id, title: session.title, creatorId: session.creatorId },
       participant: freshParticipant ?? participant,
       guestToken: issuedGuestToken,
+      wasAlreadyWaitlisted,
       sessionSummary,
       promotedParticipants: promoted,
     }
@@ -405,6 +414,7 @@ export async function submitRsvp(
       'dropout',
     )
   } else if (
+    !txResult.wasAlreadyWaitlisted &&
     txResult.participant.rsvpStatus === 'waitlist' &&
     txResult.participant.userId
   ) {
@@ -440,6 +450,18 @@ export async function promoteWaitlistedParticipant(
 ) {
   const txResult = await db.transaction(async (tx) => {
     const session = await lockSessionRowTx(tx, sessionId)
+
+    if (
+      session.status === 'locked' ||
+      session.status === 'completed' ||
+      session.status === 'cancelled'
+    ) {
+      throw new AppError(
+        409,
+        'SESSION_LOCKED',
+        `Cannot promote waitlisted players because this session is ${session.status}`,
+      )
+    }
 
     const [target] = await tx
       .select({
@@ -539,6 +561,14 @@ export async function promoteWaitlistedParticipant(
 export async function removeParticipant(sessionId: string, participantId: string) {
   const txResult = await db.transaction(async (tx) => {
     const session = await lockSessionRowTx(tx, sessionId)
+
+    if (session.status === 'completed' || session.status === 'cancelled') {
+      throw new AppError(
+        409,
+        'SESSION_LOCKED',
+        `Cannot remove participants because this session is ${session.status}`,
+      )
+    }
 
     const [target] = await tx
       .select()

@@ -68,6 +68,12 @@ describeIfDb('Phase 2 Integration (PostgreSQL + Express 5)', () => {
       .send({ refreshToken: oldRefresh })
     expect(replayRes.status).toBe(401)
 
+    // Assert mass revocation persisted (rotated token is now also invalid!)
+    const revokedAfterReplay = await request(app)
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: adminRefreshToken })
+    expect(revokedAfterReplay.status).toBe(401)
+
     // Re-login cleanly to continue tests
     const loginRes = await request(app).post('/api/v1/auth/login').send({
       email: adminEmail,

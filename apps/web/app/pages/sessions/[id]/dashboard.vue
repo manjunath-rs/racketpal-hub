@@ -52,6 +52,7 @@ type FilterTab = 'all' | 'registered' | 'waitlist' | 'paid' | 'pending'
 
 const route = useRoute()
 const { request, extractApiError } = useApi()
+const { isAuthenticated } = useAuth()
 const { getGuestHeaders } = useGuestToken()
 
 const sessionId = computed(() => String(route.params.id))
@@ -61,13 +62,13 @@ const updatingPaymentId = ref<string | null>(null)
 const copiedSummary = ref(false)
 const actionError = ref<string | null>(null)
 
-const { data, pending, refresh } = await useAsyncData<SessionDetailResponse>(
+const { data, pending, error, refresh } = await useAsyncData<SessionDetailResponse>(
   () => `session-dashboard-${sessionId.value}`,
   () =>
     request<SessionDetailResponse>(`/sessions/${sessionId.value}`, {
       headers: getGuestHeaders(sessionId.value),
     }),
-  { server: false },
+  { watch: [isAuthenticated], server: false },
 )
 
 interface DisplayRow {
@@ -75,6 +76,7 @@ interface DisplayRow {
   registrationType: 'registered' | 'waitlist'
   slotLabel: string
   isPaid: boolean
+  isWaived: boolean
 }
 
 const allRows = computed<DisplayRow[]>(() => {
@@ -84,21 +86,34 @@ const allRows = computed<DisplayRow[]>(() => {
     registrationType: 'registered',
     slotLabel: `#${idx + 1}`,
     isPaid: p.paymentStatus === 'paid',
+    isWaived: p.paymentStatus === 'waived',
   }))
   const waitlistRows: DisplayRow[] = data.value.waitlist.map((p, idx) => ({
     participant: p,
     registrationType: 'waitlist',
     slotLabel: `WL #${p.waitlistPosition ?? idx + 1}`,
     isPaid: p.paymentStatus === 'paid',
+    isWaived: p.paymentStatus === 'waived',
   }))
   return [...registeredRows, ...waitlistRows]
 })
 
+const registeredRows = computed(() => allRows.value.filter((r) => r.registrationType === 'registered'))
 const registeredCount = computed(() => data.value?.going.length ?? 0)
 const waitlistCount = computed(() => data.value?.waitlist.length ?? 0)
 const totalCount = computed(() => allRows.value.length)
-const paidCount = computed(() => allRows.value.filter((r) => r.isPaid).length)
-const pendingCount = computed(() => allRows.value.filter((r) => !r.isPaid).length)
+const paidCount = computed(() => registeredRows.value.filter((r) => r.isPaid).length)
+const pendingCount = computed(
+  () => registeredRows.value.filter((r) => !r.isPaid && !r.isWaived).length,
+)
+
+function paymentLabel(row: DisplayRow): string {
+  if (row.registrationType === 'waitlist') return 'Waitlist'
+  if (row.isPaid) return 'Paid'
+  if (row.isWaived) return 'Waived'
+  if (row.participant.paymentStatus === 'refund_due') return 'Refund Due'
+  return 'Pending'
+}
 const isFull = computed(() =>
   data.value ? registeredCount.value >= data.value.sessionSummary.maxPlayers : false,
 )
@@ -116,8 +131,13 @@ const filteredRows = computed(() => {
   return allRows.value.filter((row) => {
     if (activeFilter.value === 'registered' && row.registrationType !== 'registered') return false
     if (activeFilter.value === 'waitlist' && row.registrationType !== 'waitlist') return false
-    if (activeFilter.value === 'paid' && !row.isPaid) return false
-    if (activeFilter.value === 'pending' && row.isPaid) return false
+    if (activeFilter.value === 'paid' && (row.registrationType !== 'registered' || !row.isPaid)) return false
+    if (
+      activeFilter.value === 'pending' &&
+      (row.registrationType !== 'registered' || row.isPaid || row.isWaived)
+    ) {
+      return false
+    }
     if (q && !row.participant.displayName.toLowerCase().includes(q)) return false
     return true
   })
@@ -161,7 +181,8 @@ async function copyDashboardSummary() {
     'Registered Players:',
     ...(data.value.going.length > 0
       ? data.value.going.map(
-          (p, i) => `${i + 1}. ${p.displayName} — ${p.paymentStatus === 'paid' ? 'Paid' : 'Pending'}`,
+          (p, i) =>
+            `${i + 1}. ${p.displayName} — ${p.paymentStatus === 'paid' ? 'Paid' : p.paymentStatus === 'waived' ? 'Waived' : 'Pending'}`,
         )
       : ['(None)']),
   ]
@@ -171,8 +192,7 @@ async function copyDashboardSummary() {
       '',
       'Waiting List:',
       ...data.value.waitlist.map(
-        (p, i) =>
-          `WL #${p.waitlistPosition ?? i + 1}. ${p.displayName} — ${p.paymentStatus === 'paid' ? 'Paid' : 'Pending'}`,
+        (p, i) => `WL #${p.waitlistPosition ?? i + 1}. ${p.displayName}`,
       ),
     )
   }
@@ -236,9 +256,13 @@ function downloadExcel() {
         p.isGuest ? 'Guest' : 'Member',
         p.phone ?? '',
         listStatus,
-        row.isPaid
-          ? { value: 'Paid', style: 'paid' }
-          : { value: 'Pending', style: 'pending' },
+        row.registrationType === 'waitlist'
+          ? '—'
+          : row.isPaid
+            ? { value: 'Paid', style: 'paid' }
+            : row.isWaived
+              ? 'Waived'
+              : { value: 'Pending', style: 'pending' },
         joinedLabel,
       ]
     }),
@@ -283,6 +307,24 @@ function downloadExcel() {
     </div>
 
     <div v-if="pending && !data" class="h-48 animate-pulse rounded-2xl border border-slate-800 bg-surface-900/50" />
+
+    <AppCard v-else-if="error || !data" title="Dashboard Unavailable">
+      <p class="text-sm text-slate-400">
+        {{ extractApiError(error, 'Could not load this session dashboard.') }}
+      </p>
+      <template #footer>
+        <div class="flex items-center gap-2">
+          <NuxtLink to="/">
+            <AppButton variant="secondary" size="sm">
+              Back to Home
+            </AppButton>
+          </NuxtLink>
+          <AppButton size="sm" @click="() => refresh()">
+            Try Again
+          </AppButton>
+        </div>
+      </template>
+    </AppCard>
 
     <template v-else-if="data">
       <!-- Session Header -->
@@ -383,6 +425,7 @@ function downloadExcel() {
         v-if="data.isAdmin"
         :session-id="data.session.id"
         :max-players="data.sessionSummary.maxPlayers"
+        :going-count="registeredCount"
         :max-waitlist-players="data.session.maxWaitlistPlayers"
         @updated="() => refresh()"
       />
@@ -494,8 +537,19 @@ function downloadExcel() {
                 </td>
 
                 <td class="whitespace-nowrap py-3 text-right">
+                  <span
+                    v-if="row.registrationType === 'waitlist'"
+                    class="text-xs text-slate-500"
+                  >
+                    —
+                  </span>
+                  <StatusBadge
+                    v-else-if="row.isWaived || row.participant.paymentStatus === 'refund_due'"
+                    :status="row.participant.paymentStatus"
+                    :label="paymentLabel(row)"
+                  />
                   <div
-                    v-if="data.isAdmin"
+                    v-else-if="data.isAdmin"
                     class="inline-flex items-center rounded-lg border border-slate-800 bg-surface-950 p-0.5 text-xs font-medium"
                     role="group"
                     :aria-label="`Payment status for ${row.participant.displayName}`"
