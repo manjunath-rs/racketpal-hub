@@ -1,6 +1,7 @@
+import type { UserRole } from '@racketpal/shared'
 import { and, eq } from 'drizzle-orm'
 import type { NextFunction, Request, Response } from 'express'
-import { db, groupMembers, sessionParticipants, sessions } from '../db/index.js'
+import { db, groupMembers, sessionParticipants, sessions, users } from '../db/index.js'
 import { ACCESS_COOKIE_NAME } from '../utils/cookies.js'
 import { AppError } from '../utils/errors.js'
 import { verifyAccessToken } from '../utils/jwt.js'
@@ -9,6 +10,7 @@ export interface AuthUser {
   id: string
   email: string | null
   name: string
+  role?: UserRole
 }
 
 export interface ParticipantActor {
@@ -77,7 +79,29 @@ export function requireUser(req: Request, _res: Response, next: NextFunction) {
     id: payload.sub,
     email: payload.email,
     name: payload.name,
+    role: payload.role,
   }
+  next()
+}
+
+export async function isGlobalAdmin(userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ role: users.role })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1)
+  return row?.role === 'admin'
+}
+
+export async function requireAdmin(req: Request, _res: Response, next: NextFunction) {
+  if (!req.authUser) {
+    return next(new AppError(401, 'UNAUTHORIZED', 'Authentication required'))
+  }
+  const admin = await isGlobalAdmin(req.authUser.id)
+  if (!admin) {
+    return next(new AppError(403, 'FORBIDDEN', 'Admin permission required'))
+  }
+  req.authUser.role = 'admin'
   next()
 }
 
@@ -205,7 +229,7 @@ export function requireSessionAdmin(paramName = 'id') {
       return next(new AppError(404, 'NOT_FOUND', 'Session not found'))
     }
 
-    if (session.creatorId === req.authUser.id) {
+    if (session.creatorId === req.authUser.id || (await isGlobalAdmin(req.authUser.id))) {
       return next()
     }
 

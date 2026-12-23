@@ -9,6 +9,7 @@ import {
 import { Router } from 'express'
 import { z } from 'zod'
 import {
+  requireAdmin,
   requireSessionAdmin,
   requireUser,
   resolveParticipantActor,
@@ -55,10 +56,16 @@ sessionsRouter.get('/', requireUser, validateQuery(listSessionsQuerySchema), asy
   res.status(200).json(data)
 })
 
-sessionsRouter.post('/', requireUser, validateBody(createSessionSchema), async (req, res) => {
-  const data = await sessionService.createSession(req.authUser!.id, req.body)
-  res.status(201).json(data)
-})
+sessionsRouter.post(
+  '/',
+  requireUser,
+  requireAdmin,
+  validateBody(createSessionSchema),
+  async (req, res) => {
+    const data = await sessionService.createSession(req.authUser!.id, req.body)
+    res.status(201).json(data)
+  },
+)
 
 // --- Session Detail (Signed-In User OR Guest Token) ---
 sessionsRouter.get(

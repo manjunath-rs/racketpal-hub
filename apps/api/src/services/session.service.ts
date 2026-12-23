@@ -10,7 +10,7 @@ import {
   sessions,
   users,
 } from '../db/index.js'
-import type { ParticipantActor } from '../middleware/auth.js'
+import { isGlobalAdmin, type ParticipantActor } from '../middleware/auth.js'
 import { AppError } from '../utils/errors.js'
 import { generateInviteCode } from '../utils/jwt.js'
 import { recalculateSessionPricingTx } from './pricing.service.js'
@@ -39,35 +39,43 @@ export async function listUserSessions(
   userId: string,
   filters: { status?: SessionStatus; groupId?: string } = {},
 ) {
-  const participated = await db
-    .select({ sessionId: sessionParticipants.sessionId })
-    .from(sessionParticipants)
-    .where(eq(sessionParticipants.userId, userId))
+  const admin = await isGlobalAdmin(userId)
 
-  const memberGroups = await db
-    .select({ groupId: groupMembers.groupId })
-    .from(groupMembers)
-    .where(eq(groupMembers.userId, userId))
+  const conditions: SQL[] = []
+  if (!admin) {
+    const participated = await db
+      .select({ sessionId: sessionParticipants.sessionId })
+      .from(sessionParticipants)
+      .where(eq(sessionParticipants.userId, userId))
 
-  const participatedIds = participated.map((p) => p.sessionId)
-  const memberGroupIds = memberGroups.map((g) => g.groupId)
+    const memberGroups = await db
+      .select({ groupId: groupMembers.groupId })
+      .from(groupMembers)
+      .where(eq(groupMembers.userId, userId))
 
-  const visibilityOr: SQL[] = [eq(sessions.creatorId, userId)]
-  if (participatedIds.length > 0) {
-    visibilityOr.push(inArray(sessions.id, participatedIds))
+    const participatedIds = participated.map((p) => p.sessionId)
+    const memberGroupIds = memberGroups.map((g) => g.groupId)
+
+    const visibilityOr: SQL[] = [
+      inArray(sessions.status, ['open', 'full']),
+      eq(sessions.creatorId, userId),
+    ]
+    if (participatedIds.length > 0) {
+      visibilityOr.push(inArray(sessions.id, participatedIds))
+    }
+    if (memberGroupIds.length > 0) {
+      visibilityOr.push(inArray(sessions.groupId, memberGroupIds))
+    }
+    conditions.push(or(...visibilityOr)!)
   }
-  if (memberGroupIds.length > 0) {
-    visibilityOr.push(inArray(sessions.groupId, memberGroupIds))
-  }
 
-  const conditions: SQL[] = [or(...visibilityOr)!]
   if (filters.status) conditions.push(eq(sessions.status, filters.status))
   if (filters.groupId) conditions.push(eq(sessions.groupId, filters.groupId))
 
   const rows = await db
     .select()
     .from(sessions)
-    .where(and(...conditions))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(desc(sessions.sessionDate), asc(sessions.startTime))
     .limit(50)
 
@@ -95,7 +103,22 @@ export async function listUserSessions(
     .where(inArray(sessionCourts.sessionId, sessionIds))
     .groupBy(sessionCourts.sessionId)
 
+  const myParticipations = await db
+    .select({
+      sessionId: sessionParticipants.sessionId,
+      rsvpStatus: sessionParticipants.rsvpStatus,
+      waitlistPosition: sessionParticipants.waitlistPosition,
+    })
+    .from(sessionParticipants)
+    .where(
+      and(
+        eq(sessionParticipants.userId, userId),
+        inArray(sessionParticipants.sessionId, sessionIds),
+      ),
+    )
+
   const courtCountMap = new Map(courtCounts.map((c) => [c.sessionId, c.total]))
+  const myParticipationMap = new Map(myParticipations.map((p) => [p.sessionId, p]))
 
   return {
     sessions: rows.map((s) => {
@@ -104,11 +127,14 @@ export async function listUserSessions(
       const waitlistCount =
         participantCounts.find((p) => p.sessionId === s.id && p.rsvpStatus === 'waitlist')
           ?.total ?? 0
+      const myPart = myParticipationMap.get(s.id)
       return {
         ...s,
         goingCount,
         waitlistCount,
         courtsCount: courtCountMap.get(s.id) ?? 0,
+        myRsvpStatus: myPart?.rsvpStatus ?? null,
+        myWaitlistPosition: myPart?.waitlistPosition ?? null,
       }
     }),
   }
@@ -273,7 +299,7 @@ async function isUserSessionAdmin(
   userId: string,
   session: { creatorId: string; groupId: string | null },
 ) {
-  if (session.creatorId === userId) return true
+  if (session.creatorId === userId || (await isGlobalAdmin(userId))) return true
   if (!session.groupId) return false
   const [membership] = await db
     .select({ role: groupMembers.role })

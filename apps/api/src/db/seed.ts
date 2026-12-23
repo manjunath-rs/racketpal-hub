@@ -27,6 +27,7 @@ const SEED_USERS = [
     defaultPaymentUpi: 'rahul@okaxis',
     defaultPaymentNote: 'Pay via GPay/PhonePe and attach screenshot in RacketPal.',
     role: 'admin' as const,
+    userRole: 'admin' as const,
   },
   {
     key: 'priya',
@@ -36,6 +37,7 @@ const SEED_USERS = [
     defaultPaymentUpi: null,
     defaultPaymentNote: null,
     role: 'member' as const,
+    userRole: 'player' as const,
   },
   {
     key: 'arjun',
@@ -45,6 +47,7 @@ const SEED_USERS = [
     defaultPaymentUpi: null,
     defaultPaymentNote: null,
     role: 'member' as const,
+    userRole: 'player' as const,
   },
   {
     key: 'karthik',
@@ -54,6 +57,7 @@ const SEED_USERS = [
     defaultPaymentUpi: null,
     defaultPaymentNote: null,
     role: 'member' as const,
+    userRole: 'player' as const,
   },
   {
     key: 'deepak',
@@ -63,6 +67,7 @@ const SEED_USERS = [
     defaultPaymentUpi: null,
     defaultPaymentNote: null,
     role: 'member' as const,
+    userRole: 'player' as const,
   },
 ] as const
 
@@ -93,6 +98,9 @@ async function seed() {
       .limit(1)
 
     if (existing) {
+      if (u.userRole === 'admin') {
+        await db.update(users).set({ role: 'admin' }).where(eq(users.id, existing.id))
+      }
       userIds.set(u.key, existing.id)
     } else {
       const [created] = await db
@@ -101,6 +109,7 @@ async function seed() {
           name: u.name,
           email: u.email,
           phone: u.phone,
+          role: u.userRole,
           passwordHash,
           defaultPaymentUpi: u.defaultPaymentUpi,
           defaultPaymentNote: u.defaultPaymentNote,
@@ -302,10 +311,9 @@ async function seed() {
   console.log('\n✅ RacketPal demo seed complete!\n')
   console.log('Test Accounts (Password for all: Password123!):')
   for (const u of SEED_USERS) {
-    console.log(`  • ${u.name.padEnd(15)} | ${u.email.padEnd(26)} | ${u.role}`)
+    console.log(`  • ${u.name.padEnd(15)} | ${u.email.padEnd(26)} | ${u.userRole}`)
   }
-  console.log(`\nDemo Group Invite:   ${env.APP_WEB_URL}/groups/join/${DEMO_GROUP_INVITE_CODE}`)
-  console.log(`Demo Session Invite: ${env.APP_WEB_URL}/invite/${DEMO_SESSION_INVITE_TOKEN}\n`)
+  console.log(`\nDemo Session Invite: ${env.APP_WEB_URL}/invite/${DEMO_SESSION_INVITE_TOKEN}\n`)
 }
 
 seed()

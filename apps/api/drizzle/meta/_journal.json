@@ -36,6 +36,13 @@
       "when": 1797954465072,
       "tag": "0004_ordinary_unicorn",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798025075992,
+      "tag": "0005_numerous_paladin",
+      "breakpoints": true
     }
   ]
 }

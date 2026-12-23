@@ -1,4 +1,4 @@
-import type { PlayerLevel } from '@racketpal/shared'
+import type { PlayerLevel, UserRole } from '@racketpal/shared'
 import { and, count, eq, inArray, isNull } from 'drizzle-orm'
 import { OAuth2Client } from 'google-auth-library'
 import { env } from '../config/env.js'
@@ -15,6 +15,7 @@ export interface PublicUser {
   address: string | null
   avatarUrl: string | null
   playerLevel: PlayerLevel | null
+  role: UserRole
   hasPassword: boolean
   defaultPaymentUpi: string | null
   defaultPaymentNote: string | null
@@ -30,6 +31,7 @@ function toPublicUser(row: typeof users.$inferSelect): PublicUser {
     address: row.address,
     avatarUrl: row.avatarUrl,
     playerLevel: row.playerLevel,
+    role: row.role,
     hasPassword: Boolean(row.passwordHash),
     defaultPaymentUpi: row.defaultPaymentUpi,
     defaultPaymentNote: row.defaultPaymentNote,
@@ -37,11 +39,28 @@ function toPublicUser(row: typeof users.$inferSelect): PublicUser {
   }
 }
 
+async function resolveInitialUserRole(normalizedEmail: string): Promise<UserRole> {
+  const [adminRow] = await db
+    .select({ value: count() })
+    .from(users)
+    .where(and(eq(users.isGuest, false), eq(users.role, 'admin')))
+  // Strictly single global admin: once an admin exists, all subsequent registrations are players
+  if (Number(adminRow?.value ?? 0) > 0) {
+    return 'player'
+  }
+  const bootstrapEmail = env.BOOTSTRAP_ADMIN_EMAIL.trim().toLowerCase()
+  if (bootstrapEmail && bootstrapEmail !== normalizedEmail) {
+    return 'player'
+  }
+  return 'admin'
+}
+
 async function issueSessionTokens(user: typeof users.$inferSelect, deviceInfo?: string) {
   const accessToken = signAccessToken({
     sub: user.id,
     email: user.email,
     name: user.name,
+    role: user.role,
   })
   const rawRefreshToken = generateRefreshToken()
   const tokenHash = hashToken(rawRefreshToken)
@@ -54,11 +73,17 @@ async function issueSessionTokens(user: typeof users.$inferSelect, deviceInfo?: 
     expiresAt,
   })
 
+  const [unreadRow] = await db
+    .select({ value: count() })
+    .from(notifications)
+    .where(and(eq(notifications.userId, user.id), eq(notifications.isRead, false)))
+
   return {
     accessToken,
     refreshToken: rawRefreshToken,
     expiresIn: env.JWT_ACCESS_EXPIRES_IN,
     user: toPublicUser(user),
+    unreadNotificationCount: Number(unreadRow?.value ?? 0),
   }
 }
 
@@ -78,12 +103,14 @@ export async function registerUser(
   }
 
   const passwordHash = await hashPassword(input.password)
+  const initialRole = await resolveInitialUserRole(normalizedEmail)
   const [created] = await db
     .insert(users)
     .values({
       name: input.name,
       email: normalizedEmail,
       phone: input.phone ?? null,
+      role: initialRole,
       passwordHash,
       isGuest: false,
     })
@@ -94,6 +121,17 @@ export async function registerUser(
   }
 
   return issueSessionTokens(created, deviceInfo)
+}
+
+export async function checkEmailExists(email: string) {
+  const normalizedEmail = email.toLowerCase()
+  const [existing] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.email, normalizedEmail), eq(users.isGuest, false)))
+    .limit(1)
+
+  return { exists: Boolean(existing) }
 }
 
 export async function loginUser(
@@ -145,6 +183,7 @@ export async function loginWithGoogle(idToken: string, deviceInfo?: string) {
     .limit(1)
 
   if (!user) {
+    const initialRole = await resolveInitialUserRole(normalizedEmail)
     const [created] = await db
       .insert(users)
       .values({
@@ -153,6 +192,7 @@ export async function loginWithGoogle(idToken: string, deviceInfo?: string) {
         avatarUrl: payload.picture ?? null,
         oauthProvider: 'google',
         oauthId: payload.sub,
+        role: initialRole,
         isGuest: false,
       })
       .returning()
@@ -237,6 +277,7 @@ export async function rotateRefreshToken(rawToken: string, deviceInfo?: string) 
       sub: user.id,
       email: user.email,
       name: user.name,
+      role: user.role,
     })
 
     return {
@@ -400,6 +441,7 @@ export async function changePassword(
       sub: updated.id,
       email: updated.email,
       name: updated.name,
+      role: updated.role,
     })
 
     return {

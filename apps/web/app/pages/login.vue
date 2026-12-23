@@ -14,9 +14,9 @@ const errorMessage = ref<string | null>(null)
 const isDev = import.meta.dev
 
 const demoUsers = [
-  { label: 'Rahul (Organizer)', email: 'rahul@racketpal.test' },
-  { label: 'Priya (Member)', email: 'priya@racketpal.test' },
-  { label: 'Deepak (Waitlist)', email: 'deepak@racketpal.test' },
+  { label: 'Rahul (Admin)', email: 'rahul@racketpal.test' },
+  { label: 'Priya (Player)', email: 'priya@racketpal.test' },
+  { label: 'Deepak (Player • Waitlist)', email: 'deepak@racketpal.test' },
 ] as const
 
 function fillDemoUser(demoEmail: string) {

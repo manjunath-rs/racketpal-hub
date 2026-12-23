@@ -198,7 +198,7 @@ export async function dispatchWaitlistPromotedNotifications(
 export async function submitRsvp(
   sessionId: string,
   actor: ParticipantActor | undefined,
-  input: { action: RsvpAction; guestName?: string; guestPhone?: string },
+  input: { action: RsvpAction; guestName?: string; guestEmail?: string; guestPhone?: string },
 ) {
   const txResult = await db.transaction(async (tx) => {
     const session = await lockSessionRowTx(tx, sessionId)
@@ -241,6 +241,23 @@ export async function submitRsvp(
         )
         .limit(1)
       existing = row
+    }
+
+    if (!existing && (!actor || actor.type !== 'user') && input.guestEmail) {
+      const normalizedEmail = input.guestEmail.toLowerCase()
+      const [registeredUser] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.email, normalizedEmail), eq(users.isGuest, false)))
+        .limit(1)
+
+      if (registeredUser) {
+        throw new AppError(
+          409,
+          'ACCOUNT_EXISTS',
+          'An account with this email already exists. Please sign in with your password to RSVP.',
+        )
+      }
     }
 
     if (!existing && (!actor || actor.type !== 'user') && !input.guestName) {

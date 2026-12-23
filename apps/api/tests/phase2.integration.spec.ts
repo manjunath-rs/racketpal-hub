@@ -40,9 +40,41 @@ describeIfDb('Phase 2 Integration (PostgreSQL + Express 5)', () => {
       password: 'Password123!',
     })
     expect(regAdmin.status).toBe(201)
+    expect(regAdmin.body.user.role).toBe('player')
     expect(regAdmin.headers['set-cookie']).toBeTruthy()
     adminAccessToken = regAdmin.body.accessToken
     adminRefreshToken = regAdmin.body.refreshToken
+
+    // New registration defaults to 'player' -> blocked from admin-only endpoints
+    const playerUsersBlocked = await request(app)
+      .get('/api/v1/users')
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+    expect(playerUsersBlocked.status).toBe(403)
+
+    const playerCourtCreateBlocked = await request(app)
+      .post('/api/v1/courts')
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+      .send({ name: 'Unauthorized Court', surfaceType: 'wooden' })
+    expect(playerCourtCreateBlocked.status).toBe(403)
+
+    const playerSessionCreateBlocked = await request(app)
+      .post('/api/v1/sessions')
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+      .send({
+        title: 'Blocked Match',
+        sessionDate: '2026-12-26',
+        startTime: '07:00',
+        endTime: '09:00',
+        venue: 'PlayArena',
+        maxPlayers: 4,
+      })
+    expect(playerSessionCreateBlocked.status).toBe(403)
+
+    // Promote test admin user to global 'admin' role in DB
+    await db
+      .update(users)
+      .set({ role: 'admin' })
+      .where(eq(users.id, regAdmin.body.user.id))
 
     // Update organizer payment profile via Bearer token
     const updateMe = await request(app)
@@ -133,14 +165,48 @@ describeIfDb('Phase 2 Integration (PostgreSQL + Express 5)', () => {
     expect(newPwLogin.status).toBe(200)
     adminAccessToken = newPwLogin.body.accessToken
 
-    // Register second user (member)
+    // Register second user (member/player)
     const regMember = await request(app).post('/api/v1/auth/register').send({
       name: 'Priya Player',
       email: memberEmail,
       password: 'Password123!',
     })
     expect(regMember.status).toBe(201)
+    expect(regMember.body.user.role).toBe('player')
     memberAccessToken = regMember.body.accessToken
+
+    // Admin can list users, cannot create a second admin via PATCH, and can atomically transfer Admin role
+    const adminUsersList = await request(app)
+      .get('/api/v1/users')
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+    expect(adminUsersList.status).toBe(200)
+
+    const patchRoleIgnored = await request(app)
+      .patch(`/api/v1/users/${regMember.body.user.id}`)
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+      .send({ role: 'admin', playerLevel: 'intermediate' })
+    expect(patchRoleIgnored.status).toBe(200)
+    expect(patchRoleIgnored.body.user.role).toBe('player')
+
+    // Transfer Admin from admin -> member (atomically demotes previous admin to player)
+    const transferRes = await request(app)
+      .post(`/api/v1/users/${regMember.body.user.id}/transfer-admin`)
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+    expect(transferRes.status).toBe(200)
+    expect(transferRes.body.newAdmin.role).toBe('admin')
+
+    // Previous admin immediately loses admin access -> 403
+    const prevAdminBlocked = await request(app)
+      .get('/api/v1/users')
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+    expect(prevAdminBlocked.status).toBe(403)
+
+    // New admin (member) can access /users and transfer Admin back cleanly
+    const transferBackRes = await request(app)
+      .post(`/api/v1/users/${regAdmin.body.user.id}/transfer-admin`)
+      .set('Authorization', `Bearer ${memberAccessToken}`)
+    expect(transferBackRes.status).toBe(200)
+    expect(transferBackRes.body.newAdmin.role).toBe('admin')
   })
 
   it('creates group, joins via invite code, enforces admin RBAC, and manages saved courts', async () => {
@@ -185,12 +251,13 @@ describeIfDb('Phase 2 Integration (PostgreSQL + Express 5)', () => {
     expect(createCourtRes.status).toBe(201)
     createdCourtId = createCourtRes.body.court.id
 
-    // Member can view group's saved courts
+    // Player can view shared club courts (read-only: canManage = false)
     const listCourts = await request(app)
       .get(`/api/v1/courts?groupId=${createdGroupId}&surfaceType=wooden`)
       .set('Authorization', `Bearer ${memberAccessToken}`)
     expect(listCourts.status).toBe(200)
     expect(listCourts.body.courts).toHaveLength(1)
+    expect(listCourts.body.courts[0].canManage).toBe(false)
 
     // Member cannot archive group court -> 403
     const forbiddenArchive = await request(app)

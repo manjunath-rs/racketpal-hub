@@ -23,6 +23,7 @@ const envSchema = z
       .default('false')
       .transform((v) => v === 'true'),
     GOOGLE_CLIENT_ID: z.string().optional().default(''),
+    BOOTSTRAP_ADMIN_EMAIL: z.string().optional().default(''),
     STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
     LOCAL_UPLOAD_DIR: z.string().default('./.data/uploads'),
     VAPID_PUBLIC_KEY: z.string().optional().default(''),

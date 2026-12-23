@@ -20,8 +20,10 @@ export async function listRegisteredUsers(search?: string) {
       name: users.name,
       email: users.email,
       phone: users.phone,
+      address: users.address,
       avatarUrl: users.avatarUrl,
       playerLevel: users.playerLevel,
+      role: users.role,
       createdAt: users.createdAt,
     })
     .from(users)
@@ -51,8 +53,10 @@ export async function updateRegisteredUser(
       name: users.name,
       email: users.email,
       phone: users.phone,
+      address: users.address,
       avatarUrl: users.avatarUrl,
       playerLevel: users.playerLevel,
+      role: users.role,
       createdAt: users.createdAt,
     })
 
@@ -61,6 +65,60 @@ export async function updateRegisteredUser(
   }
 
   return { user: updated }
+}
+
+export async function transferAdminRole(actorUserId: string, targetUserId: string) {
+  if (actorUserId === targetUserId) {
+    throw new AppError(400, 'BAD_REQUEST', 'You are already the Global Admin')
+  }
+
+  return db.transaction(async (tx) => {
+    const lockedRows = await tx
+      .select({ id: users.id, role: users.role, isGuest: users.isGuest })
+      .from(users)
+      .where(inArray(users.id, [actorUserId, targetUserId]))
+      .for('update')
+
+    const actor = lockedRows.find((r) => r.id === actorUserId)
+    const target = lockedRows.find((r) => r.id === targetUserId && !r.isGuest)
+
+    if (!actor || actor.role !== 'admin') {
+      throw new AppError(403, 'FORBIDDEN', 'Only the current Global Admin can transfer Admin ownership')
+    }
+    if (!target) {
+      throw new AppError(404, 'NOT_FOUND', 'Target registered player not found')
+    }
+    if (target.role === 'admin') {
+      throw new AppError(409, 'CONFLICT', 'This user is already an Admin')
+    }
+
+    const now = new Date()
+    await tx
+      .update(users)
+      .set({ role: 'player', updatedAt: now })
+      .where(eq(users.id, actorUserId))
+
+    const [promoted] = await tx
+      .update(users)
+      .set({ role: 'admin', updatedAt: now })
+      .where(eq(users.id, targetUserId))
+      .returning({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        phone: users.phone,
+        address: users.address,
+        avatarUrl: users.avatarUrl,
+        playerLevel: users.playerLevel,
+        role: users.role,
+        createdAt: users.createdAt,
+      })
+
+    return {
+      previousAdminId: actorUserId,
+      newAdmin: promoted!,
+    }
+  })
 }
 
 export async function sendSessionRegistrationNotifications(

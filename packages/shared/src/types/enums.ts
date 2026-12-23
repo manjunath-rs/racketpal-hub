@@ -1,3 +1,6 @@
+export const USER_ROLES = ['admin', 'player'] as const
+export type UserRole = (typeof USER_ROLES)[number]
+
 export const GROUP_ROLES = ['admin', 'member'] as const
 export type GroupRole = (typeof GROUP_ROLES)[number]
 

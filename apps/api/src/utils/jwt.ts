@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
+import type { UserRole } from '@racketpal/shared'
 import jwt, { type SignOptions } from 'jsonwebtoken'
 import { env } from '../config/env.js'
 
@@ -6,6 +7,7 @@ export interface AccessTokenPayload {
   sub: string
   email: string | null
   name: string
+  role?: UserRole
 }
 
 export function signAccessToken(payload: AccessTokenPayload): string {
@@ -22,11 +24,15 @@ export function verifyAccessToken(token: string): AccessTokenPayload | null {
     if (typeof decoded !== 'object' || decoded === null || typeof decoded.sub !== 'string') {
       return null
     }
-    return {
+    const base: AccessTokenPayload = {
       sub: decoded.sub,
       email: typeof decoded.email === 'string' ? decoded.email : null,
       name: typeof decoded.name === 'string' ? decoded.name : '',
     }
+    if (decoded.role === 'admin' || decoded.role === 'player') {
+      base.role = decoded.role
+    }
+    return base
   } catch {
     return null
   }

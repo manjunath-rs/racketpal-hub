@@ -10,7 +10,7 @@ import {
 } from 'lucide-vue-next'
 import type { SavedCourt } from '~/components/courts/CourtCard.vue'
 
-definePageMeta({ middleware: 'auth' })
+definePageMeta({ middleware: 'admin' })
 
 interface ScheduleSlot {
   uid: number
@@ -61,6 +61,7 @@ const tomorrow = formatLocalIsoDate(tomorrowDate)
 const title = ref('Badminton Session')
 const savedCourts = ref<SavedCourt[]>([])
 const selectedCourtId = ref('')
+const venue = ref('')
 const notes = ref('')
 const slots = ref<ScheduleSlot[]>([
   {
@@ -102,6 +103,12 @@ const courtOptions = computed(() => [
 const selectedCourt = computed(
   () => savedCourts.value.find((c) => c.id === selectedCourtId.value) ?? null,
 )
+
+watch(selectedCourt, (court) => {
+  if (court) {
+    venue.value = court.name
+  }
+})
 
 onMounted(async () => {
   try {
@@ -202,6 +209,7 @@ async function handleSubmit() {
       )
 
       const court = selectedCourt.value
+      const resolvedVenue = venue.value.trim() || court?.name || 'Club Venue'
       const res = await request<{ session: CreatedSessionSummary }>('/sessions', {
         method: 'POST',
         body: {
@@ -210,7 +218,7 @@ async function handleSubmit() {
           startTime: slot.startTime,
           endTime: slot.endTime,
           timezone,
-          venue: court ? court.name : 'TBD',
+          venue: resolvedVenue,
           courtDetails: court?.defaultCourtNumber || null,
           notes: notes.value || null,
           maxPlayers: memberCount,
@@ -354,7 +362,7 @@ async function handleSubmit() {
     <form v-else class="space-y-6" @submit.prevent="handleSubmit">
       <AppCard title="1. Session Details">
         <div class="space-y-5">
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid gap-4 sm:grid-cols-3">
             <AppInput
               id="sess-title"
               v-model="title"
@@ -366,7 +374,7 @@ async function handleSubmit() {
               <AppSelect
                 id="sess-court"
                 v-model="selectedCourtId"
-                label="Court"
+                label="Saved Court"
                 :options="courtOptions"
               />
               <p v-if="savedCourts.length === 0" class="text-xs text-slate-400">
@@ -376,6 +384,12 @@ async function handleSubmit() {
                 </NuxtLink>
               </p>
             </div>
+            <AppInput
+              id="sess-venue"
+              v-model="venue"
+              label="Venue / Location"
+              placeholder="PlayArena Badminton"
+            />
           </div>
 
           <div class="space-y-3">

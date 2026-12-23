@@ -16,6 +16,7 @@ import {
   Lock,
   MapPin,
   MessageCircle,
+  Pencil,
   Trash2,
   Unlock,
   Users,
@@ -95,6 +96,15 @@ const { getGuestHeaders } = useGuestToken()
 
 const sessionId = computed(() => String(route.params.id))
 const addCourtOpen = ref(false)
+const editDetailsOpen = ref(false)
+const editSaving = ref(false)
+const editError = ref<string | null>(null)
+const editTitle = ref('')
+const editDate = ref('')
+const editStartTime = ref('')
+const editEndTime = ref('')
+const editVenue = ref('')
+const editNotes = ref('')
 const confirmingCancel = ref(false)
 const copied = ref(false)
 const promotingId = ref<string | null>(null)
@@ -251,6 +261,47 @@ async function setSessionStatus(status: SessionStatus) {
     actionError.value = extractApiError(err, 'Could not update session status')
   }
 }
+
+function openEditDetails() {
+  if (!data.value) return
+  const s = data.value.session
+  editTitle.value = s.title
+  editDate.value = s.sessionDate
+  editStartTime.value = s.startTime.slice(0, 5)
+  editEndTime.value = s.endTime.slice(0, 5)
+  editVenue.value = s.venue
+  editNotes.value = s.notes ?? ''
+  editError.value = null
+  editDetailsOpen.value = true
+}
+
+async function handleSaveDetails() {
+  editError.value = null
+  if (editEndTime.value <= editStartTime.value) {
+    editError.value = 'End time must be after start time.'
+    return
+  }
+  editSaving.value = true
+  try {
+    await request(`/sessions/${sessionId.value}`, {
+      method: 'PATCH',
+      body: {
+        title: editTitle.value.trim(),
+        sessionDate: editDate.value,
+        startTime: editStartTime.value,
+        endTime: editEndTime.value,
+        venue: editVenue.value.trim(),
+        notes: editNotes.value.trim() || null,
+      },
+    })
+    editDetailsOpen.value = false
+    await refresh()
+  } catch (err) {
+    editError.value = extractApiError(err, 'Could not update session details')
+  } finally {
+    editSaving.value = false
+  }
+}
 </script>
 
 <template>
@@ -339,6 +390,14 @@ async function setSessionStatus(status: SessionStatus) {
             </span>
 
             <div class="flex flex-wrap items-center gap-2">
+              <AppButton
+                variant="secondary"
+                size="sm"
+                @click="openEditDetails"
+              >
+                <Pencil class="h-3.5 w-3.5" />
+                Edit Details
+              </AppButton>
               <AppButton
                 v-if="data.session.status === 'open' || data.session.status === 'full'"
                 variant="secondary"
@@ -546,6 +605,79 @@ async function setSessionStatus(status: SessionStatus) {
         :waitlist="data.waitlist"
         @added="() => refresh()"
       />
+
+      <!-- Edit Session Details Modal -->
+      <AppModal
+        v-if="data.isAdmin"
+        v-model="editDetailsOpen"
+        title="Edit Session Details"
+        subtitle="Update the match title, date, time window, venue, or notes."
+      >
+        <form id="edit-session-details-form" class="space-y-4" @submit.prevent="handleSaveDetails">
+          <div
+            v-if="editError"
+            class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+          >
+            {{ editError }}
+          </div>
+
+          <AppInput
+            id="edit-sess-title"
+            v-model="editTitle"
+            label="Session Title"
+            required
+          />
+
+          <div class="grid gap-3 sm:grid-cols-3">
+            <AppInput
+              id="edit-sess-date"
+              v-model="editDate"
+              label="Date"
+              type="date"
+              required
+            />
+            <AppInput
+              id="edit-sess-start"
+              v-model="editStartTime"
+              label="Start Time"
+              type="time"
+              required
+            />
+            <AppInput
+              id="edit-sess-end"
+              v-model="editEndTime"
+              label="End Time"
+              type="time"
+              required
+            />
+          </div>
+
+          <AppInput
+            id="edit-sess-venue"
+            v-model="editVenue"
+            label="Venue / Location"
+            required
+          />
+
+          <AppInput
+            id="edit-sess-notes"
+            v-model="editNotes"
+            label="Session Notes (optional)"
+            placeholder="Bring non-marking shoes and water!"
+          />
+        </form>
+
+        <template #footer>
+          <div class="flex items-center justify-end gap-2">
+            <AppButton variant="ghost" @click="editDetailsOpen = false">
+              Cancel
+            </AppButton>
+            <AppButton type="submit" form="edit-session-details-form" :loading="editSaving">
+              Save Changes
+            </AppButton>
+          </div>
+        </template>
+      </AppModal>
     </template>
   </div>
 </template>

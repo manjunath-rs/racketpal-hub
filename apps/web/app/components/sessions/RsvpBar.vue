@@ -125,7 +125,7 @@ async function submit(action: RsvpAction) {
           >
             Sign In
           </button>
-          for Web Push alerts.
+          to track your RSVPs and receive session notifications.
         </p>
         <div class="grid gap-3 sm:grid-cols-2">
           <AppInput

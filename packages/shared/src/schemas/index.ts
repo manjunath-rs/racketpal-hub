@@ -45,6 +45,10 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(128),
 })
 
+export const checkEmailSchema = z.object({
+  email: z.string().trim().email().max(255),
+})
+
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   phone: z.string().trim().max(30).nullable().optional(),
@@ -222,6 +226,7 @@ export const updateSessionSchema = createSessionBaseSchema
 export const rsvpSchema = z.object({
   action: z.enum(RSVP_ACTIONS),
   guestName: z.string().trim().min(1).max(120).optional(),
+  guestEmail: z.string().trim().email().max(255).optional(),
   guestPhone: z.string().trim().max(30).optional(),
 })
 

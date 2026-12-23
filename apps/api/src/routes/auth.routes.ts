@@ -1,5 +1,6 @@
 import {
   changePasswordSchema,
+  checkEmailSchema,
   claimGuestSchema,
   loginSchema,
   refreshTokenSchema,
@@ -26,6 +27,11 @@ authRouter.post('/register', authRateLimiter, validateBody(registerSchema), asyn
   const result = await authService.registerUser(req.body, deviceInfo)
   setAuthCookies(res, result.accessToken, result.refreshToken)
   res.status(201).json(result)
+})
+
+authRouter.post('/check-email', authRateLimiter, validateBody(checkEmailSchema), async (req, res) => {
+  const result = await authService.checkEmailExists(req.body.email)
+  res.status(200).json(result)
 })
 
 authRouter.post('/login', authRateLimiter, validateBody(loginSchema), async (req, res) => {

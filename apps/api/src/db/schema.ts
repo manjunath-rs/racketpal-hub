@@ -17,6 +17,7 @@ import {
 import { sql } from 'drizzle-orm'
 
 // --- Enums ---
+export const userRoleEnum = pgEnum('user_role', ['admin', 'player'])
 export const groupRoleEnum = pgEnum('group_role', ['admin', 'member'])
 export const courtSurfaceEnum = pgEnum('court_surface', [
   'wooden',
@@ -76,6 +77,7 @@ export const users = pgTable('users', {
   address: text('address'),
   avatarUrl: text('avatar_url'),
   playerLevel: playerLevelEnum('player_level'),
+  role: userRoleEnum('role').default('player').notNull(),
   passwordHash: text('password_hash'),
   oauthProvider: varchar('oauth_provider', { length: 40 }),
   oauthId: varchar('oauth_id', { length: 255 }),

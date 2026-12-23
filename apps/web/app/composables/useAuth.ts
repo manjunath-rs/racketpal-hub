@@ -1,4 +1,4 @@
-import type { PlayerLevel } from '@racketpal/shared'
+import type { PlayerLevel, UserRole } from '@racketpal/shared'
 
 export interface AuthUserProfile {
   id: string
@@ -8,6 +8,7 @@ export interface AuthUserProfile {
   address: string | null
   avatarUrl: string | null
   playerLevel: PlayerLevel | null
+  role: UserRole
   hasPassword?: boolean
   defaultPaymentUpi: string | null
   defaultPaymentNote: string | null
@@ -19,6 +20,7 @@ interface AuthTokenResponse {
   refreshToken: string
   expiresIn: string
   user: AuthUserProfile
+  unreadNotificationCount?: number
 }
 
 export function useAuth() {
@@ -29,6 +31,7 @@ export function useAuth() {
   const initialized = useState<boolean>('auth:initialized', () => false)
 
   const isAuthenticated = computed(() => user.value !== null)
+  const isAdmin = computed(() => user.value?.role === 'admin')
 
   async function fetchMe(force = false) {
     if (initialized.value && !force) return user.value
@@ -54,6 +57,7 @@ export function useAuth() {
       body: payload,
     })
     user.value = data.user
+    unreadNotificationCount.value = data.unreadNotificationCount ?? 0
     initialized.value = true
     const { claimAllStoredTokens } = useGuestToken()
     await claimAllStoredTokens()
@@ -71,6 +75,7 @@ export function useAuth() {
       body: payload,
     })
     user.value = data.user
+    unreadNotificationCount.value = data.unreadNotificationCount ?? 0
     initialized.value = true
     const { claimAllStoredTokens } = useGuestToken()
     await claimAllStoredTokens()
@@ -132,6 +137,7 @@ export function useAuth() {
     unreadNotificationCount,
     initialized,
     isAuthenticated,
+    isAdmin,
     fetchMe,
     login,
     register,

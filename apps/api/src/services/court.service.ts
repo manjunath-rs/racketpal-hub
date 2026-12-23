@@ -1,6 +1,7 @@
 import type { CourtSurface } from '@racketpal/shared'
-import { and, asc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, eq, sql, type SQL } from 'drizzle-orm'
 import { courts, db, groupMembers, sessionCourts, sessionParticipants, sessions } from '../db/index.js'
+import { isGlobalAdmin } from '../middleware/auth.js'
 import { AppError } from '../utils/errors.js'
 import { recalculateSessionPricingTx } from './pricing.service.js'
 import {
@@ -18,30 +19,12 @@ export interface ListCourtsFilters {
 }
 
 export async function listAccessibleCourts(userId: string, filters: ListCourtsFilters = {}) {
-  const memberships = await db
-    .select({ groupId: groupMembers.groupId, role: groupMembers.role })
-    .from(groupMembers)
-    .where(eq(groupMembers.userId, userId))
-
-  const memberGroupIds = memberships.map((m) => m.groupId)
-  const adminGroupIds = new Set(
-    memberships.filter((m) => m.role === 'admin').map((m) => m.groupId),
-  )
+  const isAdmin = await isGlobalAdmin(userId)
 
   const conditions: SQL[] = []
 
   if (filters.groupId) {
-    if (!memberGroupIds.includes(filters.groupId)) {
-      throw new AppError(403, 'FORBIDDEN', 'You are not a member of this group')
-    }
     conditions.push(eq(courts.groupId, filters.groupId))
-  } else {
-    const personalCond = and(eq(courts.createdBy, userId), isNull(courts.groupId))!
-    if (memberGroupIds.length > 0) {
-      conditions.push(or(personalCond, inArray(courts.groupId, memberGroupIds))!)
-    } else {
-      conditions.push(personalCond)
-    }
   }
 
   if (filters.surfaceType) {
@@ -55,18 +38,19 @@ export async function listAccessibleCourts(userId: string, filters: ListCourtsFi
   const rows = await db
     .select()
     .from(courts)
-    .where(and(...conditions))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(asc(courts.name))
 
   return {
     courts: rows.map((row) => ({
       ...row,
-      canManage: row.groupId ? adminGroupIds.has(row.groupId) : row.createdBy === userId,
+      canManage: isAdmin,
     })),
   }
 }
 
 async function assertCanManageGroupCourts(userId: string, groupId: string) {
+  if (await isGlobalAdmin(userId)) return
   const [membership] = await db
     .select({ role: groupMembers.role })
     .from(groupMembers)
@@ -74,11 +58,12 @@ async function assertCanManageGroupCourts(userId: string, groupId: string) {
     .limit(1)
 
   if (!membership || membership.role !== 'admin') {
-    throw new AppError(403, 'FORBIDDEN', 'Group admin permission required to manage group courts')
+    throw new AppError(403, 'FORBIDDEN', 'Admin permission required to manage group courts')
   }
 }
 
 async function assertCanEditCourt(userId: string, court: typeof courts.$inferSelect) {
+  if (await isGlobalAdmin(userId)) return
   if (court.groupId) {
     await assertCanManageGroupCourts(userId, court.groupId)
     return

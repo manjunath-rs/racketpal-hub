@@ -1,7 +1,7 @@
 import { avatarUrlSchema, PLAYER_LEVELS } from '@racketpal/shared'
 import { Router } from 'express'
 import { z } from 'zod'
-import { requireUser } from '../middleware/auth.js'
+import { requireAdmin, requireUser } from '../middleware/auth.js'
 import { apiWriteRateLimiter } from '../middleware/rateLimit.js'
 import { validateBody, validateParams, validateQuery } from '../middleware/validate.js'
 import * as userService from '../services/user.service.js'
@@ -25,7 +25,9 @@ const notifySessionSchema = z.object({
   message: z.string().trim().max(500).optional(),
 })
 
-usersRouter.get('/', requireUser, validateQuery(listUsersQuerySchema), async (_req, res) => {
+usersRouter.use(requireUser, requireAdmin)
+
+usersRouter.get('/', validateQuery(listUsersQuerySchema), async (_req, res) => {
   const { search } = res.locals.validatedQuery as z.infer<typeof listUsersQuerySchema>
   const data = await userService.listRegisteredUsers(search)
   res.status(200).json(data)
@@ -33,7 +35,6 @@ usersRouter.get('/', requireUser, validateQuery(listUsersQuerySchema), async (_r
 
 usersRouter.patch(
   '/:id',
-  requireUser,
   validateParams(userIdParamSchema),
   validateBody(updateRegisteredUserSchema),
   async (req, res) => {
@@ -44,8 +45,17 @@ usersRouter.patch(
 )
 
 usersRouter.post(
+  '/:id/transfer-admin',
+  validateParams(userIdParamSchema),
+  async (req, res) => {
+    const { id } = res.locals.validatedParams as z.infer<typeof userIdParamSchema>
+    const data = await userService.transferAdminRole(req.authUser!.id, id)
+    res.status(200).json(data)
+  },
+)
+
+usersRouter.post(
   '/notify-session',
-  requireUser,
   apiWriteRateLimiter,
   validateBody(notifySessionSchema),
   async (req, res) => {

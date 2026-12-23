@@ -6,6 +6,7 @@ import type { SavedCourt } from '~/components/courts/CourtCard.vue'
 definePageMeta({ middleware: 'auth' })
 
 const { request, extractApiError } = useApi()
+const { isAdmin } = useAuth()
 
 const selectedSurface = ref<CourtSurface | 'all'>('all')
 const modalOpen = ref(false)
@@ -61,10 +62,10 @@ async function handleRemove(court: SavedCourt) {
           Saved Courts Directory
         </h1>
         <p class="mt-1 text-sm text-slate-400">
-          Reusable badminton venues with court numbers, surface types, and Google Maps links.
+          Shared club badminton venues with hall numbers, surface types, and Google Maps links.
         </p>
       </div>
-      <AppButton @click="openCreate">
+      <AppButton v-if="isAdmin" @click="openCreate">
         <Plus class="h-4 w-4" />
         Add Court
       </AppButton>
@@ -112,9 +113,14 @@ async function handleRemove(court: SavedCourt) {
             No saved courts yet
           </h2>
           <p class="mt-1 max-w-sm text-xs text-slate-400">
-            Add your regular badminton court once so you can select it in one tap when scheduling or expanding sessions.
+            <template v-if="isAdmin">
+              Add your club's regular badminton courts once so everyone can view them and you can select them when scheduling sessions.
+            </template>
+            <template v-else>
+              No club courts have been added yet. Ask a club Admin to add your regular badminton venues.
+            </template>
           </p>
-          <AppButton class="mt-4" @click="openCreate">
+          <AppButton v-if="isAdmin" class="mt-4" @click="openCreate">
             <Plus class="h-4 w-4" />
             Add Your First Court
           </AppButton>
@@ -127,13 +133,14 @@ async function handleRemove(court: SavedCourt) {
         v-for="court in courtsList"
         :key="court.id"
         :court="court"
-        :can-manage="court.canManage ?? true"
+        :can-manage="Boolean(court.canManage && isAdmin)"
         @edit="openEdit"
         @remove="handleRemove"
       />
     </div>
 
     <CourtsCourtFormModal
+      v-if="isAdmin"
       v-model="modalOpen"
       :court="editingCourt"
       @saved="() => refresh()"

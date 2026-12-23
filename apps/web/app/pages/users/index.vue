@@ -16,13 +16,14 @@ import {
 import { downloadXlsx, type ExcelRow } from '~/utils/excel'
 import { getInitials, resizePhotoToDataUrl } from '~/utils/image'
 
-definePageMeta({ middleware: 'auth' })
+definePageMeta({ middleware: 'admin' })
 
 interface RegisteredUserItem {
   id: string
   name: string
   email: string | null
   phone: string | null
+  address: string | null
   avatarUrl: string | null
   playerLevel: PlayerLevel | null
   createdAt: string
@@ -273,6 +274,7 @@ function downloadUsersExcel() {
       { value: 'Self-Rating', style: 'header' },
       { value: 'Email', style: 'header' },
       { value: 'Phone / WhatsApp', style: 'header' },
+      { value: 'Address', style: 'header' },
       { value: 'Registered On', style: 'header' },
     ],
     ...allUsers.value.map(
@@ -282,6 +284,7 @@ function downloadUsersExcel() {
         u.playerLevel ? playerLevelLabels[u.playerLevel] : '',
         u.email ?? '',
         u.phone ?? '',
+        u.address ?? '',
         new Date(u.createdAt).toLocaleDateString([], {
           year: 'numeric',
           month: 'short',

@@ -5,7 +5,7 @@ import { getInitials, resizePhotoToDataUrl } from '~/utils/image'
 
 definePageMeta({ middleware: 'auth' })
 
-const { user, updateProfile, changePassword, logoutAll } = useAuth()
+const { user, isAdmin, updateProfile, changePassword, logoutAll } = useAuth()
 const { openLogin } = useLoginModal()
 const { extractApiError } = useApi()
 
@@ -129,9 +129,21 @@ async function handlePasswordReset() {
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-2xl font-bold text-white">
-        My Profile
-      </h1>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h1 class="text-2xl font-bold text-white">
+          My Profile
+        </h1>
+        <span
+          :class="[
+            'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset',
+            isAdmin
+              ? 'bg-brand-500/15 text-brand-300 ring-brand-500/30'
+              : 'bg-slate-800 text-slate-300 ring-slate-700',
+          ]"
+        >
+          {{ isAdmin ? 'Admin' : 'Player' }}
+        </span>
+      </div>
       <p class="mt-1 text-sm text-slate-400">
         Update your player photo, display name, contact number, self-rating, and active sessions.
       </p>

@@ -28,13 +28,17 @@ describeIfDb('Phase 3 Integration — Concurrency, FIFO Waitlist & + Add Court',
   })
 
   it('handles 5 parallel Going RSVPs on a 2-slot session without overbooking, promotes FIFO on dropout, expands via + Add Court, and enforces COURT_SLOTS_IN_USE', async () => {
-    // 1. Register host
+    // 1. Register host and promote to club admin
     const regHost = await request(app).post('/api/v1/auth/register').send({
       name: 'Host Rahul',
       email: hostEmail,
       password: 'Password123!',
     })
     expect(regHost.status).toBe(201)
+    await db
+      .update(users)
+      .set({ role: 'admin' })
+      .where(eq(users.id, regHost.body.user.id))
     hostToken = regHost.body.accessToken
 
     // 2. Create session with maxPlayers = 2, creatorIsPlaying = false (so 2 open slots)
@@ -182,6 +186,18 @@ describeIfDb('Phase 3 Integration — Concurrency, FIFO Waitlist & + Add Court',
       .send({ guestTokens: [guestTokenToClaim] })
     expect(claimRes.status).toBe(200)
     expect(claimRes.body.claimedCount).toBe(1)
+
+    // 8b. Player's session list reflects their RSVP status (myRsvpStatus)
+    const playerSessions = await request(app)
+      .get('/api/v1/sessions')
+      .set('Authorization', `Bearer ${regGuest.body.accessToken}`)
+    expect(playerSessions.status).toBe(200)
+    const matchedSession = playerSessions.body.sessions.find(
+      (s: { id: string }) => s.id === sessionId,
+    )
+    expect(matchedSession).toBeTruthy()
+    expect(matchedSession.myRsvpStatus).toBe('going')
+    expect(matchedSession.myWaitlistPosition).toBeNull()
 
     // 9. Cancel session -> further court additions are blocked with 409 SESSION_LOCKED
     const cancelRes = await request(app)

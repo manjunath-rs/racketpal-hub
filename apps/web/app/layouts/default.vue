@@ -14,22 +14,35 @@ interface UserNotification {
 
 const route = useRoute()
 const { request } = useApi()
-const { user, isAuthenticated, unreadNotificationCount, fetchMe, logout } = useAuth()
+const { user, isAuthenticated, isAdmin, unreadNotificationCount, fetchMe, logout } = useAuth()
 const { openLogin } = useLoginModal()
 
 const notifOpen = ref(false)
 const notifLoading = ref(false)
 const notifList = ref<UserNotification[]>([])
 
+function handleVisibilityChange() {
+  if (document.visibilityState === 'visible' && isAuthenticated.value) {
+    void fetchMe(true)
+  }
+}
+
 onMounted(() => {
   void fetchMe()
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
-const navItems = [
+onBeforeUnmount(() => {
+  if (import.meta.client) {
+    document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }
+})
+
+const navItems = computed(() => [
   { to: '/', label: 'Home', icon: Home },
-  { to: '/users', label: 'Users', icon: Users },
+  ...(isAdmin.value ? [{ to: '/users', label: 'Users', icon: Users }] : []),
   { to: '/courts', label: 'Courts', icon: MapPin },
-]
+])
 
 function isActive(to: string) {
   if (to === '/') return route.path === '/'
@@ -149,6 +162,12 @@ async function handleLogout() {
               <span class="hidden max-w-36 truncate sm:inline">
                 {{ user?.name }}
               </span>
+              <span
+                v-if="isAdmin"
+                class="hidden rounded-full bg-brand-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-300 sm:inline"
+              >
+                Admin
+              </span>
             </NuxtLink>
             <AppButton variant="ghost" size="sm" @click="handleLogout">
               <LogOut class="h-4 w-4" />
@@ -217,7 +236,7 @@ async function handleLogout() {
     <nav
       class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-800/90 bg-surface-950/95 backdrop-blur sm:hidden"
     >
-      <div class="grid grid-cols-3">
+      <div :class="['grid', navItems.length === 3 ? 'grid-cols-3' : 'grid-cols-2']">
         <NuxtLink
           v-for="item in navItems"
           :key="item.to"
