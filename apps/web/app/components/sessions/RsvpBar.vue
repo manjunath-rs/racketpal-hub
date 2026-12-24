@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { RsvpAction, RsvpStatus, SessionStatus } from '@racketpal/shared'
-import { Check, Clock, HelpCircle, X } from 'lucide-vue-next'
+import { Check, Clock, HelpCircle, LogIn, UserPlus, X } from 'lucide-vue-next'
 
 const props = defineProps<{
   sessionId: string
@@ -18,12 +18,9 @@ const emit = defineEmits<{
 }>()
 
 const { isAuthenticated } = useAuth()
-const { openLogin } = useLoginModal()
+const { openLogin, openRegister } = useLoginModal()
 const { request, extractApiError } = useApi()
-const { getGuestHeaders, getGuestToken, saveGuestToken } = useGuestToken()
 
-const guestName = ref('')
-const guestPhone = ref('')
 const submitting = ref<RsvpAction | null>(null)
 const errorMessage = ref<string | null>(null)
 
@@ -46,10 +43,6 @@ const isWaitlistFull = computed(
     props.waitlistCount >= props.maxWaitlistPlayers,
 )
 
-const needsGuestIdentity = computed(
-  () => !isAuthenticated.value && !getGuestToken(props.sessionId),
-)
-
 const goingButtonLabel = computed(() => {
   if (props.currentRsvp === 'going') return "You're Going"
   if (props.currentRsvp === 'waitlist') {
@@ -66,29 +59,17 @@ const goingButtonLabel = computed(() => {
 
 async function submit(action: RsvpAction) {
   errorMessage.value = null
-  if (needsGuestIdentity.value && !guestName.value.trim()) {
-    errorMessage.value = 'Please enter your name below to RSVP as a guest (or sign in).'
+  if (!isAuthenticated.value) {
+    openLogin()
     return
   }
 
   submitting.value = action
   try {
-    const res = await request<{ guestToken: string | null }>(`/sessions/${props.sessionId}/rsvp`, {
+    await request(`/sessions/${props.sessionId}/rsvp`, {
       method: 'POST',
-      headers: getGuestHeaders(props.sessionId),
-      body: {
-        action,
-        ...(needsGuestIdentity.value
-          ? {
-              guestName: guestName.value.trim(),
-              guestPhone: guestPhone.value.trim() || undefined,
-            }
-          : {}),
-      },
+      body: { action },
     })
-    if (res.guestToken) {
-      saveGuestToken(props.sessionId, res.guestToken)
-    }
     emit('updated')
   } catch (err) {
     errorMessage.value = extractApiError(err, 'Could not update RSVP')
@@ -104,45 +85,36 @@ async function submit(action: RsvpAction) {
       RSVPs are closed because this session is <strong class="text-white">{{ sessionStatus }}</strong>.
     </div>
 
+    <div
+      v-else-if="!isAuthenticated"
+      class="rounded-xl border border-slate-800 bg-surface-950/70 p-4 space-y-3"
+    >
+      <div class="space-y-1">
+        <p class="text-sm font-semibold text-white">
+          Sign in to RSVP for this session
+        </p>
+        <p class="text-xs text-slate-400">
+          Members sign in once so your spot, waitlist promotions, and payment status stay linked to your account.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <AppButton variant="primary" size="sm" @click="openLogin()">
+          <LogIn class="h-4 w-4" />
+          Sign In
+        </AppButton>
+        <AppButton variant="secondary" size="sm" @click="openRegister()">
+          <UserPlus class="h-4 w-4" />
+          Create Account
+        </AppButton>
+      </div>
+    </div>
+
     <div v-else class="space-y-4">
       <div
         v-if="errorMessage"
         class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
       >
         {{ errorMessage }}
-      </div>
-
-      <div
-        v-if="needsGuestIdentity"
-        class="rounded-xl border border-slate-800 bg-surface-950/70 p-3.5 space-y-3"
-      >
-        <p class="text-xs text-slate-400">
-          Quick Guest RSVP (no account needed) — or
-          <button
-            type="button"
-            class="font-semibold text-brand-400 hover:underline"
-            @click="openLogin()"
-          >
-            Sign In
-          </button>
-          to track your RSVPs and receive session notifications.
-        </p>
-        <div class="grid gap-3 sm:grid-cols-2">
-          <AppInput
-            id="guest-rsvp-name"
-            v-model="guestName"
-            label="Your Name"
-            placeholder="Deepak"
-            required
-          />
-          <AppInput
-            id="guest-rsvp-phone"
-            v-model="guestPhone"
-            label="Phone / WhatsApp (optional)"
-            type="tel"
-            placeholder="+91 98765 43210"
-          />
-        </div>
       </div>
 
       <div class="grid gap-2.5 sm:grid-cols-3">

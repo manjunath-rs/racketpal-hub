@@ -51,7 +51,6 @@ interface PublicInviteResponse {
 const route = useRoute()
 const { request } = useApi()
 const { isAuthenticated } = useAuth()
-const { getGuestHeaders } = useGuestToken()
 
 const token = computed(() => String(route.params.token))
 
@@ -63,21 +62,18 @@ const { data, pending, error, refresh } = await useAsyncData<PublicInviteRespons
 
 async function refreshClientContext() {
   if (!data.value) return
-  const guestHeaders = getGuestHeaders(data.value.session.id)
-  if (Object.keys(guestHeaders).length > 0 || isAuthenticated.value) {
-    try {
-      data.value = await request<PublicInviteResponse>(`/invites/${token.value}`, {
-        headers: guestHeaders,
-      })
-    } catch {
-      // keep existing SSR data if client refresh fails
-    }
+  try {
+    data.value = await request<PublicInviteResponse>(`/invites/${token.value}`)
+  } catch {
+    // keep existing SSR data if client refresh fails
   }
 }
 
-// Re-fetch on client with X-Guest-Token or authenticated session cookie
+// Re-fetch on client when auth state settles (e.g. after fetchMe or Sign In)
 onMounted(() => {
-  void refreshClientContext()
+  if (isAuthenticated.value) {
+    void refreshClientContext()
+  }
 })
 
 watch(isAuthenticated, () => {
@@ -108,10 +104,7 @@ async function handleRsvpUpdated() {
     await refresh()
     return
   }
-  const guestHeaders = getGuestHeaders(data.value.session.id)
-  data.value = await request<PublicInviteResponse>(`/invites/${token.value}`, {
-    headers: guestHeaders,
-  })
+  data.value = await request<PublicInviteResponse>(`/invites/${token.value}`)
 }
 </script>
 

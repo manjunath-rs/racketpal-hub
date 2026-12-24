@@ -1,4 +1,5 @@
 import {
+  addGuestParticipantSchema,
   addSessionCourtSchema,
   createSessionSchema,
   rsvpSchema,
@@ -19,7 +20,6 @@ import { validateBody, validateParams, validateQuery } from '../middleware/valid
 import * as courtService from '../services/court.service.js'
 import * as rsvpService from '../services/rsvp.service.js'
 import * as sessionService from '../services/session.service.js'
-import { setGuestCookie } from '../utils/cookies.js'
 
 export const sessionsRouter = Router()
 
@@ -93,20 +93,32 @@ sessionsRouter.patch(
   },
 )
 
-// --- RSVP & Fixed-Cap FIFO Waitlist (User OR Guest) ---
+// --- RSVP & Fixed-Cap FIFO Waitlist (Authenticated Members Only) ---
 sessionsRouter.post(
   '/:id/rsvp',
   apiWriteRateLimiter,
   validateParams(sessionIdParamSchema),
-  resolveParticipantActor,
+  requireUser,
   validateBody(rsvpSchema),
   async (req, res) => {
     const { id } = res.locals.validatedParams as z.infer<typeof sessionIdParamSchema>
-    const data = await rsvpService.submitRsvp(id, req.participantActor, req.body)
-    if (data.guestToken) {
-      setGuestCookie(res, id, data.guestToken)
-    }
+    const data = await rsvpService.submitRsvp(id, req.authUser!.id, req.body)
     res.status(200).json(data)
+  },
+)
+
+// --- Add One-Off Guest (Admin / Organizer Only) ---
+sessionsRouter.post(
+  '/:id/guests',
+  apiWriteRateLimiter,
+  validateParams(sessionIdParamSchema),
+  requireUser,
+  requireSessionAdmin('id'),
+  validateBody(addGuestParticipantSchema),
+  async (req, res) => {
+    const { id } = res.locals.validatedParams as z.infer<typeof sessionIdParamSchema>
+    const data = await rsvpService.addGuestParticipant(id, req.body)
+    res.status(201).json(data)
   },
 )
 

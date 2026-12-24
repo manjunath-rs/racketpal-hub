@@ -19,6 +19,7 @@ import {
   Pencil,
   Trash2,
   Unlock,
+  UserPlus,
   Users,
   XCircle,
 } from 'lucide-vue-next'
@@ -96,6 +97,11 @@ const { getGuestHeaders } = useGuestToken()
 
 const sessionId = computed(() => String(route.params.id))
 const addCourtOpen = ref(false)
+const addGuestOpen = ref(false)
+const guestName = ref('')
+const guestPhone = ref('')
+const addingGuest = ref(false)
+const addGuestError = ref<string | null>(null)
 const editDetailsOpen = ref(false)
 const editSaving = ref(false)
 const editError = ref<string | null>(null)
@@ -259,6 +265,37 @@ async function setSessionStatus(status: SessionStatus) {
     await refresh()
   } catch (err) {
     actionError.value = extractApiError(err, 'Could not update session status')
+  }
+}
+
+function openAddGuest() {
+  guestName.value = ''
+  guestPhone.value = ''
+  addGuestError.value = null
+  addGuestOpen.value = true
+}
+
+async function handleAddGuest() {
+  addGuestError.value = null
+  if (!guestName.value.trim()) {
+    addGuestError.value = 'Please enter the guest name.'
+    return
+  }
+  addingGuest.value = true
+  try {
+    await request(`/sessions/${sessionId.value}/guests`, {
+      method: 'POST',
+      body: {
+        guestName: guestName.value.trim(),
+        guestPhone: guestPhone.value.trim() || undefined,
+      },
+    })
+    addGuestOpen.value = false
+    await refresh()
+  } catch (err) {
+    addGuestError.value = extractApiError(err, 'Could not add guest')
+  } finally {
+    addingGuest.value = false
   }
 }
 
@@ -510,6 +547,21 @@ async function handleSaveDetails() {
         :title="`Confirmed Players (${data.going.length} / ${data.sessionSummary.maxPlayers})`"
         :subtitle="data.going.length > 0 ? `${paidCount} Paid • ${pendingCount} Pending` : undefined"
       >
+        <template
+          v-if="
+            data.isAdmin &&
+            data.sessionSummary.status !== 'locked' &&
+            data.sessionSummary.status !== 'completed' &&
+            data.sessionSummary.status !== 'cancelled'
+          "
+          #actions
+        >
+          <AppButton variant="secondary" size="sm" @click="openAddGuest">
+            <UserPlus class="h-3.5 w-3.5" />
+            Add Guest
+          </AppButton>
+        </template>
+
         <div v-if="data.going.length === 0" class="py-4 text-center text-xs text-slate-500">
           No confirmed players yet. Share the invite link to fill spots!
         </div>
@@ -605,6 +657,58 @@ async function handleSaveDetails() {
         :waitlist="data.waitlist"
         @added="() => refresh()"
       />
+
+      <!-- Add One-Off Guest Modal (Admin Only) -->
+      <AppModal
+        v-if="data.isAdmin"
+        v-model="addGuestOpen"
+        title="Add One-Off Guest"
+        subtitle="Manually add a visiting guest player to this session without creating an account."
+      >
+        <form id="add-guest-form" class="space-y-4" @submit.prevent="handleAddGuest">
+          <div
+            v-if="addGuestError"
+            class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+          >
+            {{ addGuestError }}
+          </div>
+
+          <p
+            v-if="data.sessionSummary.goingCount >= data.sessionSummary.maxPlayers"
+            class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200"
+          >
+            Session is currently full ({{ data.sessionSummary.goingCount }}/{{ data.sessionSummary.maxPlayers }}). This guest will be added to the FIFO waitlist.
+          </p>
+
+          <AppInput
+            id="admin-guest-name"
+            v-model="guestName"
+            label="Guest Name"
+            placeholder="Deepak (Guest)"
+            required
+          />
+
+          <AppInput
+            id="admin-guest-phone"
+            v-model="guestPhone"
+            label="Phone / WhatsApp (optional)"
+            type="tel"
+            placeholder="+91 98765 43210"
+          />
+        </form>
+
+        <template #footer>
+          <div class="flex items-center justify-end gap-2">
+            <AppButton variant="ghost" @click="addGuestOpen = false">
+              Cancel
+            </AppButton>
+            <AppButton type="submit" form="add-guest-form" :loading="addingGuest">
+              <UserPlus class="h-4 w-4" />
+              Add Guest
+            </AppButton>
+          </div>
+        </template>
+      </AppModal>
 
       <!-- Edit Session Details Modal -->
       <AppModal

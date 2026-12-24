@@ -1,8 +1,6 @@
-import { randomBytes } from 'node:crypto'
 import type { RsvpAction } from '@racketpal/shared'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { db, notifications, sessionParticipants, sessions, users } from '../db/index.js'
-import type { ParticipantActor } from '../middleware/auth.js'
 import { AppError } from '../utils/errors.js'
 import { type DbTx, recalculateSessionPricingTx } from './pricing.service.js'
 
@@ -197,8 +195,8 @@ export async function dispatchWaitlistPromotedNotifications(
 
 export async function submitRsvp(
   sessionId: string,
-  actor: ParticipantActor | undefined,
-  input: { action: RsvpAction; guestName?: string; guestEmail?: string; guestPhone?: string },
+  userId: string,
+  input: { action: RsvpAction },
 ) {
   const txResult = await db.transaction(async (tx) => {
     const session = await lockSessionRowTx(tx, sessionId)
@@ -215,58 +213,17 @@ export async function submitRsvp(
       )
     }
 
-    // Locate existing participant row for actor
-    let existing: typeof sessionParticipants.$inferSelect | undefined
-    if (actor?.type === 'user' && actor.userId) {
-      const [row] = await tx
-        .select()
-        .from(sessionParticipants)
-        .where(
-          and(
-            eq(sessionParticipants.sessionId, sessionId),
-            eq(sessionParticipants.userId, actor.userId),
-          ),
-        )
-        .limit(1)
-      existing = row
-    } else if (actor?.type === 'guest' && actor.guestToken) {
-      const [row] = await tx
-        .select()
-        .from(sessionParticipants)
-        .where(
-          and(
-            eq(sessionParticipants.sessionId, sessionId),
-            eq(sessionParticipants.guestToken, actor.guestToken),
-          ),
-        )
-        .limit(1)
-      existing = row
-    }
-
-    if (!existing && (!actor || actor.type !== 'user') && input.guestEmail) {
-      const normalizedEmail = input.guestEmail.toLowerCase()
-      const [registeredUser] = await tx
-        .select({ id: users.id })
-        .from(users)
-        .where(and(eq(users.email, normalizedEmail), eq(users.isGuest, false)))
-        .limit(1)
-
-      if (registeredUser) {
-        throw new AppError(
-          409,
-          'ACCOUNT_EXISTS',
-          'An account with this email already exists. Please sign in with your password to RSVP.',
-        )
-      }
-    }
-
-    if (!existing && (!actor || actor.type !== 'user') && !input.guestName) {
-      throw new AppError(
-        422,
-        'VALIDATION_ERROR',
-        'Please enter your name (or sign in) to RSVP for this session',
+    // Locate existing participant row for authenticated user
+    const [existing] = await tx
+      .select()
+      .from(sessionParticipants)
+      .where(
+        and(
+          eq(sessionParticipants.sessionId, sessionId),
+          eq(sessionParticipants.userId, userId),
+        ),
       )
-    }
+      .limit(1)
 
     const [goingCountRow] = await tx
       .select({ total: sql<number>`count(*)::int` })
@@ -348,7 +305,6 @@ export async function submitRsvp(
 
     const now = new Date()
     let participant: typeof sessionParticipants.$inferSelect
-    let issuedGuestToken: string | null = existing?.guestToken ?? null
 
     if (existing) {
       const wasGoing = existing.rsvpStatus === 'going'
@@ -360,10 +316,6 @@ export async function submitRsvp(
           rsvpStatus: targetRsvp,
           waitlistPosition: targetWaitlistPos,
           paymentStatus: nextPaymentStatus,
-          ...(input.guestName && !existing.userId ? { guestName: input.guestName } : {}),
-          ...(input.guestPhone !== undefined && !existing.userId
-            ? { guestPhone: input.guestPhone }
-            : {}),
           updatedAt: now,
         })
         .where(eq(sessionParticipants.id, existing.id))
@@ -377,18 +329,14 @@ export async function submitRsvp(
         await compactWaitlistTx(tx, sessionId)
       }
     } else {
-      const isUser = actor?.type === 'user' && !!actor.userId
-      if (!isUser) {
-        issuedGuestToken = `g_${randomBytes(24).toString('hex')}`
-      }
       const [inserted] = await tx
         .insert(sessionParticipants)
         .values({
           sessionId,
-          userId: isUser ? actor.userId! : null,
-          guestName: isUser ? null : input.guestName ?? null,
-          guestPhone: isUser ? null : input.guestPhone ?? null,
-          guestToken: issuedGuestToken,
+          userId,
+          guestName: null,
+          guestPhone: null,
+          guestToken: null,
           rsvpStatus: targetRsvp,
           waitlistPosition: targetWaitlistPos,
           paymentStatus: 'unpaid',
@@ -416,7 +364,6 @@ export async function submitRsvp(
     return {
       session: { id: session.id, title: session.title, creatorId: session.creatorId },
       participant: freshParticipant ?? participant,
-      guestToken: issuedGuestToken,
       wasAlreadyWaitlisted,
       sessionSummary,
       promotedParticipants: promoted,
@@ -453,11 +400,112 @@ export async function submitRsvp(
 
   return {
     participant: txResult.participant,
-    guestToken: txResult.guestToken,
     sessionSummary: txResult.sessionSummary,
     promotedParticipantId: txResult.promotedParticipants[0]?.id ?? null,
     promotedParticipants: txResult.promotedParticipants,
   }
+}
+
+export async function addGuestParticipant(
+  sessionId: string,
+  input: { guestName: string; guestPhone?: string },
+) {
+  return db.transaction(async (tx) => {
+    const session = await lockSessionRowTx(tx, sessionId)
+
+    if (
+      session.status === 'locked' ||
+      session.status === 'completed' ||
+      session.status === 'cancelled'
+    ) {
+      throw new AppError(
+        409,
+        'SESSION_LOCKED',
+        `Cannot add guests because this session is ${session.status}`,
+      )
+    }
+
+    const [goingCountRow] = await tx
+      .select({ total: sql<number>`count(*)::int` })
+      .from(sessionParticipants)
+      .where(
+        and(
+          eq(sessionParticipants.sessionId, sessionId),
+          eq(sessionParticipants.rsvpStatus, 'going'),
+        ),
+      )
+    const currentGoingCount = goingCountRow?.total ?? 0
+
+    let targetRsvp: 'going' | 'waitlist' = 'going'
+    let targetWaitlistPos: number | null = null
+
+    if (currentGoingCount >= session.maxPlayers) {
+      const [waitlistStats] = await tx
+        .select({
+          total: sql<number>`count(*)::int`,
+          maxPos: sql<number>`coalesce(max(${sessionParticipants.waitlistPosition}), 0)::int`,
+        })
+        .from(sessionParticipants)
+        .where(
+          and(
+            eq(sessionParticipants.sessionId, sessionId),
+            eq(sessionParticipants.rsvpStatus, 'waitlist'),
+          ),
+        )
+
+      const currentWaitlistCount = waitlistStats?.total ?? 0
+      if (
+        session.maxWaitlistPlayers !== null &&
+        session.maxWaitlistPlayers !== undefined &&
+        currentWaitlistCount >= session.maxWaitlistPlayers
+      ) {
+        throw new AppError(
+          409,
+          'WAITLIST_FULL',
+          session.maxWaitlistPlayers === 0
+            ? 'This session is full and has no waitlist spots available'
+            : `Waitlist is full (${currentWaitlistCount}/${session.maxWaitlistPlayers})`,
+        )
+      }
+
+      targetRsvp = 'waitlist'
+      targetWaitlistPos = (waitlistStats?.maxPos ?? 0) + 1
+    }
+
+    const [inserted] = await tx
+      .insert(sessionParticipants)
+      .values({
+        sessionId,
+        userId: null,
+        guestName: input.guestName,
+        guestPhone: input.guestPhone ?? null,
+        guestToken: null,
+        rsvpStatus: targetRsvp,
+        waitlistPosition: targetWaitlistPos,
+        paymentStatus: 'unpaid',
+      })
+      .returning()
+
+    await recalculateSessionPricingTx(tx, sessionId)
+
+    const [freshParticipant] = await tx
+      .select()
+      .from(sessionParticipants)
+      .where(eq(sessionParticipants.id, inserted!.id))
+      .limit(1)
+
+    const sessionSummary = await syncSessionCapacityStatusTx(
+      tx,
+      sessionId,
+      session.maxPlayers,
+      session.status,
+    )
+
+    return {
+      participant: freshParticipant ?? inserted!,
+      sessionSummary,
+    }
+  })
 }
 
 export async function promoteWaitlistedParticipant(

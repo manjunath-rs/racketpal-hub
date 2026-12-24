@@ -26,6 +26,10 @@ const props = withDefaults(
   },
 )
 
+const emit = defineEmits<{
+  blur: [event: FocusEvent]
+}>()
+
 const showPassword = ref(false)
 
 const showToggle = computed(() => props.type === 'password' && props.passwordToggle)
@@ -72,6 +76,7 @@ watch(
             ? 'border-rose-500/80 focus:border-rose-400 focus:ring-rose-500/30'
             : 'border-slate-700 focus:border-brand-500 focus:ring-brand-500/25',
         ]"
+        @blur="emit('blur', $event)"
       >
 
       <button

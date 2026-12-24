@@ -123,17 +123,6 @@ export async function registerUser(
   return issueSessionTokens(created, deviceInfo)
 }
 
-export async function checkEmailExists(email: string) {
-  const normalizedEmail = email.toLowerCase()
-  const [existing] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(and(eq(users.email, normalizedEmail), eq(users.isGuest, false)))
-    .limit(1)
-
-  return { exists: Boolean(existing) }
-}
-
 export async function loginUser(
   input: { email: string; password: string },
   deviceInfo?: string,

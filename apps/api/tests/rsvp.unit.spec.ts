@@ -1,4 +1,9 @@
-import { addSessionCourtSchema, createSessionSchema, rsvpSchema } from '@racketpal/shared'
+import {
+  addGuestParticipantSchema,
+  addSessionCourtSchema,
+  createSessionSchema,
+  rsvpSchema,
+} from '@racketpal/shared'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
@@ -79,19 +84,27 @@ describe('Phase 3 schemas & route guards (unit)', () => {
     expect(parsedCourt.saveToDirectory).toBe(false)
     expect(parsedCourt.surfaceType).toBe('synthetic')
 
-    expect(rsvpSchema.safeParse({ action: 'going', guestName: 'Deepak' }).success).toBe(true)
+    expect(rsvpSchema.safeParse({ action: 'going' }).success).toBe(true)
     expect(rsvpSchema.safeParse({ action: 'waitlist' }).success).toBe(false)
+    expect(addGuestParticipantSchema.safeParse({ guestName: 'Deepak' }).success).toBe(true)
+    expect(addGuestParticipantSchema.safeParse({ guestName: '' }).success).toBe(false)
   })
 
-  it('requires authentication for POST /api/v1/sessions and validates UUID params on RSVP', async () => {
+  it('requires authentication for POST /api/v1/sessions, POST /rsvp, and validates UUID params', async () => {
     const unauthCreate = await request(app).post('/api/v1/sessions').send({})
     expect(unauthCreate.status).toBe(401)
     expect(unauthCreate.body.error.code).toBe('UNAUTHORIZED')
 
     const badUuidRsvp = await request(app)
       .post('/api/v1/sessions/not-a-uuid/rsvp')
-      .send({ action: 'going', guestName: 'Test' })
+      .send({ action: 'going' })
     expect(badUuidRsvp.status).toBe(422)
     expect(badUuidRsvp.body.error.code).toBe('VALIDATION_ERROR')
+
+    const unauthRsvp = await request(app)
+      .post('/api/v1/sessions/11111111-1111-4111-8111-111111111111/rsvp')
+      .send({ action: 'going' })
+    expect(unauthRsvp.status).toBe(401)
+    expect(unauthRsvp.body.error.code).toBe('UNAUTHORIZED')
   })
 })
