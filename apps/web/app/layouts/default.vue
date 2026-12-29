@@ -32,6 +32,11 @@ const notifLoading = ref(false)
 const notifList = ref<UserNotification[]>([])
 const accountMenuOpen = ref(false)
 const accountMenuRef = ref<HTMLDivElement | null>(null)
+const isScrolled = ref(false)
+
+function handleScroll() {
+  isScrolled.value = window.scrollY > 8
+}
 
 function handleVisibilityChange() {
   if (document.visibilityState === 'visible' && isAuthenticated.value) {
@@ -61,6 +66,8 @@ watch(
 
 onMounted(() => {
   void fetchMe()
+  handleScroll()
+  window.addEventListener('scroll', handleScroll, { passive: true })
   document.addEventListener('visibilitychange', handleVisibilityChange)
   document.addEventListener('pointerdown', handleDocumentPointerDown, true)
   window.addEventListener('keydown', handleDocumentKeydown)
@@ -68,6 +75,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (import.meta.client) {
+    window.removeEventListener('scroll', handleScroll)
     document.removeEventListener('visibilitychange', handleVisibilityChange)
     document.removeEventListener('pointerdown', handleDocumentPointerDown, true)
     window.removeEventListener('keydown', handleDocumentKeydown)
@@ -136,7 +144,14 @@ async function handleLogout() {
       isAuthenticated ? 'pb-16' : 'pb-0',
     ]"
   >
-    <header class="sticky top-0 z-20 border-b border-emerald-950/10 bg-white/80 shadow-xs shadow-emerald-950/5 backdrop-blur-md dark:border-slate-800/80 dark:bg-surface-950/80 dark:shadow-none">
+    <header
+      :class="[
+        'sticky top-0 z-20 transition-all duration-200',
+        isScrolled
+          ? 'bg-[#e6f3ec]/90 shadow-sm shadow-emerald-950/8 backdrop-blur-md dark:bg-[#07191a]/88 dark:shadow-black/30'
+          : 'bg-transparent',
+      ]"
+    >
       <div class="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-4">
         <!-- Left: Brand -->
         <NuxtLink to="/" class="shrink-0 transition-opacity hover:opacity-90">
@@ -177,7 +192,7 @@ async function handleLogout() {
             </nav>
 
             <span
-              class="hidden h-5 w-px bg-slate-200 dark:bg-slate-800 sm:block"
+              class="hidden h-5 w-px bg-emerald-900/12 dark:bg-emerald-400/15 sm:block"
               aria-hidden="true"
             />
           </template>
@@ -188,7 +203,7 @@ async function handleLogout() {
             <template v-if="isAuthenticated">
               <button
                 type="button"
-                class="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200/90 bg-white/80 text-slate-600 shadow-2xs backdrop-blur-sm transition hover:border-emerald-500/40 hover:bg-emerald-50/70 hover:text-emerald-700 dark:border-slate-800 dark:bg-surface-900/80 dark:text-slate-300 dark:shadow-none dark:hover:border-brand-500/40 dark:hover:bg-slate-800/80 dark:hover:text-brand-300"
+                class="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-900/12 bg-white/65 text-slate-700 shadow-2xs backdrop-blur-sm transition hover:border-emerald-600/35 hover:bg-white/90 hover:text-emerald-700 dark:border-emerald-400/15 dark:bg-emerald-950/50 dark:text-slate-200 dark:shadow-none dark:hover:border-brand-400/40 dark:hover:bg-emerald-900/50 dark:hover:text-brand-300"
                 aria-label="Notifications"
                 title="Notifications"
                 @click="openNotifications"
@@ -196,7 +211,7 @@ async function handleLogout() {
                 <Bell class="h-4 w-4" />
                 <span
                   v-if="unreadNotificationCount > 0"
-                  class="absolute -right-1 -top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:bg-brand-500 dark:text-slate-950 dark:ring-surface-950"
+                  class="absolute -right-1 -top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold text-white ring-2 ring-[#e6f3ec] dark:bg-brand-500 dark:text-slate-950 dark:ring-[#07191a]"
                 >
                   {{ unreadNotificationCount > 9 ? '9+' : unreadNotificationCount }}
                 </span>
@@ -206,7 +221,7 @@ async function handleLogout() {
               <div ref="accountMenuRef" class="relative">
                 <button
                   type="button"
-                  class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white/80 pl-1 pr-2 text-xs font-medium text-slate-700 shadow-2xs backdrop-blur-sm transition hover:border-emerald-500/40 hover:bg-emerald-50/70 dark:border-slate-800 dark:bg-surface-900/80 dark:text-slate-200 dark:shadow-none dark:hover:border-brand-500/40 dark:hover:bg-slate-800/80"
+                  class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-900/12 bg-white/65 pl-1 pr-2 text-xs font-medium text-slate-700 shadow-2xs backdrop-blur-sm transition hover:border-emerald-600/35 hover:bg-white/90 dark:border-emerald-400/15 dark:bg-emerald-950/50 dark:text-slate-200 dark:shadow-none dark:hover:border-brand-400/40 dark:hover:bg-emerald-900/50"
                   aria-haspopup="menu"
                   :aria-expanded="accountMenuOpen"
                   aria-label="Account menu"
@@ -293,6 +308,17 @@ async function handleLogout() {
           </div>
         </div>
       </div>
+
+      <!-- Luminous fading emerald hairline divider -->
+      <div
+        :class="[
+          'h-px w-full transition-opacity duration-200',
+          isScrolled
+            ? 'bg-gradient-to-r from-emerald-500/15 via-emerald-500/50 to-teal-400/15 dark:from-brand-400/15 dark:via-brand-400/45 dark:to-teal-300/15'
+            : 'bg-gradient-to-r from-transparent via-emerald-600/35 to-transparent dark:via-brand-400/30',
+        ]"
+        aria-hidden="true"
+      />
     </header>
 
     <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
@@ -357,7 +383,7 @@ async function handleLogout() {
     <!-- Mobile bottom navigation -->
     <nav
       v-if="isAuthenticated"
-      class="fixed inset-x-0 bottom-0 z-20 border-t border-emerald-950/10 bg-white/90 px-2 py-1.5 backdrop-blur-md dark:border-slate-800/90 dark:bg-surface-950/90 sm:hidden"
+      class="fixed inset-x-0 bottom-0 z-20 border-t border-emerald-900/10 bg-[#e6f3ec]/92 px-2 py-1.5 backdrop-blur-md dark:border-emerald-400/12 dark:bg-[#07191a]/90 sm:hidden"
       aria-label="Mobile navigation"
     >
       <div :class="['grid gap-1', navItems.length === 3 ? 'grid-cols-3' : 'grid-cols-2']">

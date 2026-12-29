@@ -1,74 +1,76 @@
 <template>
   <div class="court-bg-layer" aria-hidden="true">
-    <!-- Desktop / Tablet: Full regulation horizontal badminton court (13.4m x 6.1m) -->
+    <!-- Desktop / Tablet: Horizontal regulation badminton court cleanly framed between header & footer -->
     <svg
       class="hidden h-full w-full md:block"
-      viewBox="-60 -50 1460 710"
-      preserveAspectRatio="xMidYMid slice"
+      viewBox="0 0 1440 740"
+      preserveAspectRatio="none"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <!-- Playing court mat surface (richer court green so white lines stand out) -->
+      <!-- Playing court mat surface -->
       <rect
-        x="0"
-        y="0"
-        width="1340"
-        height="610"
+        x="48"
+        y="32"
+        width="1344"
+        height="676"
         rx="4"
-        class="fill-emerald-700/[0.11] dark:fill-emerald-500/[0.08]"
+        class="fill-emerald-700/[0.015] dark:fill-emerald-500/[0.01]"
       />
 
-      <!-- Subtle center net shadow band -->
+      <!-- Subtle vertical center net shadow band -->
       <rect
-        x="654"
-        y="0"
+        x="704"
+        y="32"
         width="32"
-        height="610"
-        class="fill-emerald-950/[0.06] dark:fill-black/[0.22]"
+        height="676"
+        class="fill-emerald-950/[0.008] dark:fill-black/[0.03]"
       />
 
-      <!-- Crisp white regulation court lines (~40mm scale) -->
+      <!-- Crisp white regulation court markings (horizontal orientation) -->
       <g
-        class="stroke-white/[0.78] dark:stroke-white/[0.18]"
-        stroke-width="4.6"
+        class="stroke-white/[0.12] dark:stroke-white/[0.022]"
+        stroke-width="7"
+        vector-effect="non-scaling-stroke"
         stroke-linecap="square"
       >
         <!-- Outer doubles boundary -->
-        <rect x="0" y="0" width="1340" height="610" />
+        <rect x="48" y="32" width="1344" height="676" vector-effect="non-scaling-stroke" />
 
-        <!-- Singles sidelines (inset 0.46m from top & bottom) -->
-        <line x1="0" y1="46" x2="1340" y2="46" />
-        <line x1="0" y1="564" x2="1340" y2="564" />
+        <!-- Singles sidelines (top & bottom horizontal alleys) -->
+        <line x1="48" y1="88" x2="1392" y2="88" vector-effect="non-scaling-stroke" />
+        <line x1="48" y1="652" x2="1392" y2="652" vector-effect="non-scaling-stroke" />
 
-        <!-- Doubles long service lines (inset 0.76m from baselines) -->
-        <line x1="76" y1="0" x2="76" y2="610" />
-        <line x1="1264" y1="0" x2="1264" y2="610" />
+        <!-- Doubles long service lines (left & right back alleys) -->
+        <line x1="126" y1="32" x2="126" y2="708" vector-effect="non-scaling-stroke" />
+        <line x1="1314" y1="32" x2="1314" y2="708" vector-effect="non-scaling-stroke" />
 
-        <!-- Short service lines (1.98m each side of net) -->
-        <line x1="472" y1="0" x2="472" y2="610" />
-        <line x1="868" y1="0" x2="868" y2="610" />
+        <!-- Short service lines (left & right of center net) -->
+        <line x1="522" y1="32" x2="522" y2="708" vector-effect="non-scaling-stroke" />
+        <line x1="918" y1="32" x2="918" y2="708" vector-effect="non-scaling-stroke" />
 
-        <!-- Center service lines (bisecting service courts, stopping at short service lines) -->
-        <line x1="0" y1="305" x2="472" y2="305" />
-        <line x1="868" y1="305" x2="1340" y2="305" />
+        <!-- Center service lines (bisecting left & right service courts) -->
+        <line x1="48" y1="370" x2="522" y2="370" vector-effect="non-scaling-stroke" />
+        <line x1="918" y1="370" x2="1392" y2="370" vector-effect="non-scaling-stroke" />
       </g>
 
-      <!-- Center net line & net posts -->
+      <!-- Vertical center net line & net posts -->
       <line
-        x1="670"
-        y1="-14"
-        x2="670"
-        y2="624"
-        class="stroke-white/[0.86] dark:stroke-white/[0.28]"
-        stroke-width="4"
-        stroke-dasharray="10 8"
+        x1="720"
+        y1="16"
+        x2="720"
+        y2="724"
+        class="stroke-white/[0.14] dark:stroke-white/[0.035]"
+        stroke-width="5.5"
+        vector-effect="non-scaling-stroke"
+        stroke-dasharray="14 10"
         stroke-linecap="round"
       />
-      <circle cx="670" cy="-14" r="5.5" class="fill-white/85 dark:fill-white/35" />
-      <circle cx="670" cy="624" r="5.5" class="fill-white/85 dark:fill-white/35" />
+      <circle cx="720" cy="16" r="7" class="fill-white/[0.14] dark:fill-white/[0.04]" />
+      <circle cx="720" cy="724" r="7" class="fill-white/[0.14] dark:fill-white/[0.04]" />
     </svg>
 
-    <!-- Mobile: Full regulation vertical badminton court (6.1m x 13.4m) -->
+    <!-- Mobile: Vertical regulation badminton court (6.1m x 13.4m) -->
     <svg
       class="block h-full w-full md:hidden"
       viewBox="-45 -50 700 1440"
@@ -83,7 +85,7 @@
         width="610"
         height="1340"
         rx="4"
-        class="fill-emerald-700/[0.11] dark:fill-emerald-500/[0.08]"
+        class="fill-emerald-700/[0.015] dark:fill-emerald-500/[0.01]"
       />
 
       <!-- Subtle net shadow band -->
@@ -92,13 +94,13 @@
         y="654"
         width="610"
         height="32"
-        class="fill-emerald-950/[0.06] dark:fill-black/[0.22]"
+        class="fill-emerald-950/[0.008] dark:fill-black/[0.03]"
       />
 
-      <!-- Crisp white regulation court lines (~40mm scale) -->
+      <!-- Crisp white regulation court markings -->
       <g
-        class="stroke-white/[0.78] dark:stroke-white/[0.18]"
-        stroke-width="4.6"
+        class="stroke-white/[0.12] dark:stroke-white/[0.022]"
+        stroke-width="8"
         stroke-linecap="square"
       >
         <!-- Outer doubles boundary -->
@@ -127,13 +129,13 @@
         y1="670"
         x2="624"
         y2="670"
-        class="stroke-white/[0.86] dark:stroke-white/[0.28]"
-        stroke-width="4"
-        stroke-dasharray="10 8"
+        class="stroke-white/[0.14] dark:stroke-white/[0.035]"
+        stroke-width="6.5"
+        stroke-dasharray="14 10"
         stroke-linecap="round"
       />
-      <circle cx="-14" cy="670" r="5.5" class="fill-white/85 dark:fill-white/35" />
-      <circle cx="624" cy="670" r="5.5" class="fill-white/85 dark:fill-white/35" />
+      <circle cx="-14" cy="670" r="7.5" class="fill-white/[0.14] dark:fill-white/[0.04]" />
+      <circle cx="624" cy="670" r="7.5" class="fill-white/[0.14] dark:fill-white/[0.04]" />
     </svg>
   </div>
 </template>

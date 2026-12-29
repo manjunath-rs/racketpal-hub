@@ -15,8 +15,14 @@ onMounted(() => {
     <main class="mx-auto w-full max-w-xl flex-1 px-4 pb-10 pt-4">
       <slot />
     </main>
-    <footer class="mt-auto border-t border-emerald-950/10 bg-white/70 py-4 text-center text-[11px] text-slate-500 backdrop-blur-md dark:border-slate-800/80 dark:bg-surface-950/70 dark:text-slate-500">
-      © {{ currentYear }} RacketPalHub • <span class="text-emerald-700/80 dark:text-brand-400/80">racketpalhub.com</span>
+    <footer class="mt-auto bg-transparent">
+      <div
+        class="mx-auto h-px max-w-xl bg-gradient-to-r from-transparent via-emerald-600/35 to-transparent dark:via-brand-400/30"
+        aria-hidden="true"
+      />
+      <p class="py-3.5 text-center text-xs text-slate-600 dark:text-slate-400">
+        © {{ currentYear }} RacketPalHub • <span class="font-medium text-emerald-700/90 dark:text-brand-400/90">racketpalhub.com</span>
+      </p>
     </footer>
   </div>
 </template>

@@ -121,9 +121,8 @@ const landingHighlights = [
 
 <template>
   <div class="space-y-6">
-    <!-- Logged-out Hero Banner with custom badminton court artwork -->
+    <!-- Hero Banner with custom badminton court artwork -->
     <section
-      v-if="!isAuthenticated"
       class="relative overflow-hidden rounded-2xl border border-emerald-950/15 bg-[#041412] shadow-lg shadow-emerald-950/15 dark:border-slate-800/90 dark:shadow-black/35"
     >
       <img
@@ -135,21 +134,42 @@ const landingHighlights = [
         class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#031110]/90 via-[#041715]/50 to-transparent sm:bg-gradient-to-r sm:from-[#031110]/85 sm:via-[#041715]/45 sm:to-transparent"
       />
 
-      <div class="relative z-10 flex min-h-[300px] flex-col justify-between gap-6 p-6 sm:min-h-[340px] sm:p-8">
+      <div
+        :class="[
+          'relative z-10 flex flex-col justify-between gap-6 p-6 sm:p-8',
+          isAuthenticated ? 'min-h-[220px] sm:min-h-[250px]' : 'min-h-[300px] sm:min-h-[340px]',
+        ]"
+      >
         <div class="max-w-lg">
           <span
             class="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-brand-300 ring-1 ring-inset ring-brand-400/35 backdrop-blur-xs"
           >
             🏸 Badminton Club Hub
           </span>
-          <h1 class="mt-3.5 text-2xl font-bold tracking-tight text-white sm:text-4xl sm:leading-[1.12]">
+          <h1
+            :class="[
+              'mt-3.5 font-bold tracking-tight text-white',
+              isAuthenticated
+                ? 'text-2xl sm:text-3xl sm:leading-[1.15]'
+                : 'text-2xl sm:text-4xl sm:leading-[1.12]',
+            ]"
+          >
             Organize badminton games without the group-chat chaos.
           </h1>
           <p class="mt-3 text-sm leading-relaxed text-emerald-50/80 sm:text-[15px]">
             Schedule club matches, manage courts and player limits with an automatic FIFO waitlist, and track Paid or Pending status in one place.
           </p>
 
-          <div class="mt-6 flex flex-wrap items-center gap-3">
+          <div v-if="isAuthenticated && isAdmin" class="mt-5 flex flex-wrap items-center gap-3">
+            <NuxtLink to="/sessions/new">
+              <AppButton size="md">
+                <CalendarPlus class="h-4 w-4" />
+                New Session
+              </AppButton>
+            </NuxtLink>
+          </div>
+
+          <div v-else-if="!isAuthenticated" class="mt-6 flex flex-wrap items-center gap-3">
             <AppButton size="md" @click="openRegister()">
               <UserPlus class="h-4 w-4" />
               Create Account
@@ -157,7 +177,10 @@ const landingHighlights = [
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-4 text-xs font-medium text-emerald-100/80">
+        <div
+          v-if="!isAuthenticated"
+          class="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-4 text-xs font-medium text-emerald-100/80"
+        >
           <span class="inline-flex items-center gap-1.5">
             <span class="h-1.5 w-1.5 rounded-full bg-brand-400" />
             Auto FIFO Waitlist
@@ -173,34 +196,6 @@ const landingHighlights = [
         </div>
       </div>
     </section>
-
-    <!-- Logged-in Compact Hero Header -->
-    <AppCard v-else class="court-hero-accent">
-      <div class="relative flex flex-wrap items-start justify-between gap-4">
-        <div class="max-w-xl">
-          <span
-            class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-brand-500/15 dark:text-brand-400 dark:ring-brand-500/30"
-          >
-            🏸 Badminton Club Hub
-          </span>
-          <h1 class="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-            Organize badminton games without the group-chat chaos.
-          </h1>
-          <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">
-            Schedule club matches, manage courts and player limits with an automatic FIFO waitlist, and track Paid or Pending status in one place.
-          </p>
-        </div>
-
-        <div v-if="isAdmin" class="flex flex-wrap items-center gap-2">
-          <NuxtLink to="/sessions/new">
-            <AppButton size="sm">
-              <CalendarPlus class="h-4 w-4" />
-              New Session
-            </AppButton>
-          </NuxtLink>
-        </div>
-      </div>
-    </AppCard>
 
     <div v-if="!isAuthenticated" class="grid gap-4 sm:grid-cols-3">
       <AppCard v-for="item in landingHighlights" :key="item.title">

@@ -60,13 +60,30 @@
   }
 }
 
-/* Full-screen fixed badminton court line markings layer */
+/* Fixed badminton court line markings layer framed strictly between header and footer */
 .court-bg-layer {
   position: fixed;
-  inset: 0;
+  top: 4rem;
+  bottom: 3rem;
+  left: 0;
+  right: 0;
   pointer-events: none;
   z-index: 0;
   overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 4%,
+    black 96%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 4%,
+    black 96%,
+    transparent 100%
+  );
 }
 
 /* Tactile synthetic court-mat micro-grain overlay */
