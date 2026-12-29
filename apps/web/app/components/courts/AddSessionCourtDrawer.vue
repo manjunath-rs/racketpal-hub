@@ -125,7 +125,7 @@ async function handleSubmit() {
     <form id="add-session-court-form" class="space-y-4" @submit.prevent="handleSubmit">
       <div
         v-if="errorMessage"
-        class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+        class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300"
       >
         {{ errorMessage }}
       </div>
@@ -191,9 +191,9 @@ async function handleSubmit() {
         placeholder="https://maps.google.com/?q=PlayArena"
       />
 
-      <div class="space-y-2.5 rounded-xl border border-slate-800 bg-surface-950/70 p-3.5 text-xs">
-        <label class="flex items-start gap-2.5 text-slate-200 cursor-pointer">
-          <input v-model="expandMaxPlayers" type="checkbox" class="mt-0.5 accent-emerald-500">
+      <div class="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/90 p-3.5 text-xs dark:border-slate-800 dark:bg-surface-950/70">
+        <label class="flex items-start gap-2.5 text-slate-800 cursor-pointer dark:text-slate-200">
+          <input v-model="expandMaxPlayers" type="checkbox" class="mt-0.5 accent-emerald-600 dark:accent-emerald-500">
           <span>
             Auto-increase max players ({{ currentMaxPlayers }} ->
             <strong>{{ currentMaxPlayers + Number(addedPlayerSlots || 0) }}</strong>) & promote waitlisted players
@@ -202,16 +202,16 @@ async function handleSubmit() {
 
         <label
           v-if="selectedCourtId === 'custom'"
-          class="flex items-start gap-2.5 text-slate-300 cursor-pointer"
+          class="flex items-start gap-2.5 text-slate-700 cursor-pointer dark:text-slate-300"
         >
-          <input v-model="saveToDirectory" type="checkbox" class="mt-0.5 accent-emerald-500">
+          <input v-model="saveToDirectory" type="checkbox" class="mt-0.5 accent-emerald-600 dark:accent-emerald-500">
           <span>Also save this court to my directory for reuse</span>
         </label>
       </div>
 
       <div
         v-if="promotedPreview.length > 0"
-        class="rounded-xl border border-brand-500/30 bg-brand-500/10 px-3.5 py-2.5 text-xs text-brand-200"
+        class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-800 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-200"
       >
         Will automatically confirm from waitlist:
         <strong>

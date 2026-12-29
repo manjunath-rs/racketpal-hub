@@ -92,7 +92,7 @@ export function formatPaymentConfirmationMessage(input: PaymentConfirmationShare
     lines.push(`• Ref ID: ${input.transactionRef}`)
   }
   if (input.hasReceipt) {
-    lines.push('• Proof uploaded on RacketPal')
+    lines.push('• Proof uploaded on RacketPalHub')
   }
 
   lines.push('', 'Please approve my payment here:', input.approvalUrl)

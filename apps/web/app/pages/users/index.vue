@@ -178,7 +178,7 @@ function toggleSession(sessionId: string) {
 }
 
 function buildWeeklyNotificationText() {
-  const lines = [`🏸 *RacketPal Weekly Registration*`, customMessage.value.trim(), '']
+  const lines = [`🏸 *RacketPalHub Weekly Registration*`, customMessage.value.trim(), '']
   for (const s of selectedSessions.value) {
     const venuePart = s.venue && s.venue !== 'TBD' ? ` • ${s.venue}` : ''
     lines.push(
@@ -295,7 +295,7 @@ function downloadUsersExcel() {
   ]
   const now = new Date()
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  downloadXlsx(`racketpal-registered-users-${today}.xlsx`, [{ name: 'Registered Users', rows }])
+  downloadXlsx(`racketpalhub-registered-users-${today}.xlsx`, [{ name: 'Registered Users', rows }])
 }
 
 async function handleSendNotification() {
@@ -334,10 +334,10 @@ async function handleSendNotification() {
   <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold text-white">
-          RacketPal Registered Users
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
+          RacketPalHub Registered Users
         </h1>
-        <p class="mt-1 text-sm text-slate-400">
+        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
           Select registered players and send weekly session registration notifications in one tap.
         </p>
       </div>
@@ -363,16 +363,16 @@ async function handleSendNotification() {
 
     <div
       v-if="errorMessage || error"
-      class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300"
+      class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300"
     >
       {{ errorMessage || extractApiError(error, 'Failed to load registered users') }}
     </div>
 
     <div
       v-if="successMessage"
-      class="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200"
+      class="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-800 dark:text-emerald-200"
     >
-      <Check class="h-4 w-4 shrink-0 text-emerald-400" />
+      <Check class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
       <span>{{ successMessage }}</span>
     </div>
 
@@ -383,16 +383,16 @@ async function handleSendNotification() {
     >
       <div class="space-y-4">
         <div class="space-y-2">
-          <p class="text-xs font-medium text-slate-300">
+          <p class="text-xs font-medium text-slate-700 dark:text-slate-300">
             1. Select Session(s) to Include
           </p>
 
           <div
             v-if="selectableSessions.length === 0"
-            class="rounded-xl border border-slate-800 bg-surface-950/60 px-4 py-3 text-xs text-slate-400"
+            class="rounded-xl border border-slate-200 bg-slate-50/90 px-4 py-3 text-xs text-slate-500 dark:border-slate-800 dark:bg-surface-950/60 dark:text-slate-400"
           >
             No open sessions found.
-            <NuxtLink to="/sessions/new" class="font-semibold text-brand-400 hover:underline">
+            <NuxtLink to="/sessions/new" class="font-semibold text-emerald-700 hover:underline dark:text-brand-400">
               Schedule a session first →
             </NuxtLink>
           </div>
@@ -404,13 +404,13 @@ async function handleSendNotification() {
               :class="[
                 'flex cursor-pointer items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs transition',
                 selectedSessionIds.includes(s.id)
-                  ? 'border-brand-500/50 bg-brand-500/10 text-white'
-                  : 'border-slate-800 bg-surface-950/60 text-slate-300 hover:border-slate-700',
+                  ? 'border-emerald-500/50 bg-emerald-500/10 text-slate-900 dark:border-brand-500/50 dark:bg-brand-500/10 dark:text-white'
+                  : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-slate-300 dark:border-slate-800 dark:bg-surface-950/60 dark:text-slate-300 dark:hover:border-slate-700',
               ]"
             >
               <input
                 type="checkbox"
-                class="mt-0.5 accent-emerald-500"
+                class="mt-0.5 accent-emerald-600 dark:accent-emerald-500"
                 :checked="selectedSessionIds.includes(s.id)"
                 @change="toggleSession(s.id)"
               >
@@ -418,7 +418,7 @@ async function handleSendNotification() {
                 <p class="truncate font-semibold">
                   {{ s.title }}
                 </p>
-                <p class="mt-0.5 text-[11px] text-slate-400">
+                <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                   {{ s.sessionDate }} • {{ s.startTime.slice(0, 5) }}–{{ s.endTime.slice(0, 5) }}
                   <template v-if="s.venue && s.venue !== 'TBD'"> • {{ s.venue }}</template>
                 </p>
@@ -435,12 +435,12 @@ async function handleSendNotification() {
           placeholder="Weekly badminton registration is open!"
         />
 
-        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-3">
-          <p class="text-xs text-slate-400">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 pt-3 dark:border-slate-800/80">
+          <p class="text-xs text-slate-500 dark:text-slate-400">
             Selected:
-            <strong class="text-white">{{ selectedUserIds.length }}</strong>
+            <strong class="text-slate-900 dark:text-white">{{ selectedUserIds.length }}</strong>
             user{{ selectedUserIds.length === 1 ? '' : 's' }} •
-            <strong class="text-white">{{ selectedSessionIds.length }}</strong>
+            <strong class="text-slate-900 dark:text-white">{{ selectedSessionIds.length }}</strong>
             session{{ selectedSessionIds.length === 1 ? '' : 's' }}
           </p>
 
@@ -451,7 +451,7 @@ async function handleSendNotification() {
               :disabled="selectedSessionIds.length === 0"
               @click="copyWeeklyMessage"
             >
-              <Check v-if="copiedMessage" class="h-3.5 w-3.5 text-brand-400" />
+              <Check v-if="copiedMessage" class="h-3.5 w-3.5 text-emerald-600 dark:text-brand-400" />
               <Copy v-else class="h-3.5 w-3.5" />
               {{ copiedMessage ? 'Copied Message!' : 'Copy WhatsApp Text' }}
             </AppButton>
@@ -462,7 +462,7 @@ async function handleSendNotification() {
               :disabled="selectedUsers.length === 0"
               @click="copySelectedEmails"
             >
-              <Check v-if="copiedEmails" class="h-3.5 w-3.5 text-brand-400" />
+              <Check v-if="copiedEmails" class="h-3.5 w-3.5 text-emerald-600 dark:text-brand-400" />
               <Mail v-else class="h-3.5 w-3.5" />
               {{ copiedEmails ? 'Copied Emails!' : 'Copy Emails' }}
             </AppButton>
@@ -498,12 +498,12 @@ async function handleSendNotification() {
           </div>
 
           <div class="relative w-52">
-            <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+            <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <input
               v-model="searchQuery"
               type="text"
               placeholder="Search name, email, phone..."
-              class="min-h-9 w-full rounded-xl border border-slate-800 bg-surface-950 pl-8 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-brand-500 focus:outline-none"
+              class="min-h-9 w-full rounded-xl border border-slate-300 bg-white pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none dark:border-slate-800 dark:bg-surface-950 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-brand-500"
             >
           </div>
         </div>
@@ -518,22 +518,22 @@ async function handleSendNotification() {
       >
 
       <div v-if="pending" class="space-y-2">
-        <div v-for="n in 4" :key="n" class="h-12 animate-pulse rounded-xl bg-surface-950/60" />
+        <div v-for="n in 4" :key="n" class="h-12 animate-pulse rounded-xl bg-slate-200/70 dark:bg-surface-950/60" />
       </div>
 
-      <div v-else-if="filteredUsers.length === 0" class="py-8 text-center text-xs text-slate-400">
-        <Users class="mx-auto mb-2 h-6 w-6 text-slate-500" />
+      <div v-else-if="filteredUsers.length === 0" class="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+        <Users class="mx-auto mb-2 h-6 w-6 text-slate-400 dark:text-slate-500" />
         No registered users found.
       </div>
 
       <div v-else class="overflow-x-auto">
         <table class="w-full text-left text-sm">
           <thead>
-            <tr class="border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:text-slate-400">
               <th class="w-10 pb-3 pr-2">
                 <input
                   type="checkbox"
-                  class="accent-emerald-500 cursor-pointer"
+                  class="accent-emerald-600 cursor-pointer dark:accent-emerald-500"
                   :checked="allFilteredSelected"
                   aria-label="Select all users"
                   @change="toggleSelectAllFiltered"
@@ -559,16 +559,16 @@ async function handleSendNotification() {
               </th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-800/80">
+          <tbody class="divide-y divide-slate-200/80 dark:divide-slate-800/80">
             <tr
               v-for="u in filteredUsers"
               :key="u.id"
-              class="transition hover:bg-surface-950/40"
+              class="transition hover:bg-slate-100/70 dark:hover:bg-surface-950/40"
             >
               <td class="py-3 pr-2">
                 <input
                   type="checkbox"
-                  class="accent-emerald-500 cursor-pointer"
+                  class="accent-emerald-600 cursor-pointer dark:accent-emerald-500"
                   :checked="selectedUserIds.includes(u.id)"
                   :aria-label="`Select ${u.name}`"
                   @change="toggleUser(u.id)"
@@ -578,7 +578,7 @@ async function handleSendNotification() {
               <td class="whitespace-nowrap py-3 pr-3">
                 <button
                   type="button"
-                  class="group relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-slate-700 bg-brand-500/15 text-xs font-bold text-brand-300 transition hover:border-brand-400"
+                  class="group relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-emerald-600/25 bg-emerald-500/10 text-xs font-bold text-emerald-700 transition hover:border-emerald-500 dark:border-slate-700 dark:bg-brand-500/15 dark:text-brand-300 dark:hover:border-brand-400"
                   :disabled="updatingUserId === u.id"
                   :title="`Upload photo for ${u.name}`"
                   @click="triggerPhotoUpload(u)"
@@ -599,7 +599,7 @@ async function handleSendNotification() {
               </td>
 
               <td class="whitespace-nowrap py-3 pr-3">
-                <p class="font-semibold text-white">
+                <p class="font-semibold text-slate-900 dark:text-white">
                   {{ u.name }}
                 </p>
               </td>
@@ -617,11 +617,11 @@ async function handleSendNotification() {
                 </div>
               </td>
 
-              <td class="whitespace-nowrap py-3 pr-3 text-xs text-slate-300">
+              <td class="whitespace-nowrap py-3 pr-3 text-xs text-slate-600 dark:text-slate-300">
                 {{ u.email || '—' }}
               </td>
 
-              <td class="whitespace-nowrap py-3 pr-3 text-xs text-slate-300">
+              <td class="whitespace-nowrap py-3 pr-3 text-xs text-slate-600 dark:text-slate-300">
                 {{ u.phone || '—' }}
               </td>
 
@@ -639,7 +639,7 @@ async function handleSendNotification() {
                 </a>
                 <span
                   v-else
-                  class="inline-flex items-center gap-1 text-xs text-slate-500"
+                  class="inline-flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500"
                 >
                   <Bell class="h-3.5 w-3.5" />
                   In-App

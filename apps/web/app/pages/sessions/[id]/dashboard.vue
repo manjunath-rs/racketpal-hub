@@ -283,7 +283,7 @@ function downloadExcel() {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <NuxtLink
         :to="`/sessions/${sessionId}`"
-        class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 transition hover:text-white"
+        class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
       >
         <ArrowLeft class="h-4 w-4" />
         Back to Session
@@ -295,7 +295,7 @@ function downloadExcel() {
           Download Excel
         </AppButton>
         <AppButton variant="secondary" size="sm" @click="copyDashboardSummary">
-          <Check v-if="copiedSummary" class="h-3.5 w-3.5 text-brand-400" />
+          <Check v-if="copiedSummary" class="h-3.5 w-3.5 text-emerald-600 dark:text-brand-400" />
           <Copy v-else class="h-3.5 w-3.5" />
           {{ copiedSummary ? 'Copied List!' : 'Copy Summary' }}
         </AppButton>
@@ -306,10 +306,10 @@ function downloadExcel() {
       </div>
     </div>
 
-    <div v-if="pending && !data" class="h-48 animate-pulse rounded-2xl border border-slate-800 bg-surface-900/50" />
+    <div v-if="pending && !data" class="h-48 animate-pulse rounded-2xl border border-slate-200 bg-white/60 dark:border-slate-800 dark:bg-surface-900/50" />
 
     <AppCard v-else-if="error || !data" title="Dashboard Unavailable">
-      <p class="text-sm text-slate-400">
+      <p class="text-sm text-slate-600 dark:text-slate-400">
         {{ extractApiError(error, 'Could not load this session dashboard.') }}
       </p>
       <template #footer>
@@ -328,27 +328,27 @@ function downloadExcel() {
 
     <template v-else-if="data">
       <!-- Session Header -->
-      <AppCard>
-        <div class="flex flex-wrap items-start justify-between gap-4">
+      <AppCard class="court-hero-accent">
+        <div class="relative flex flex-wrap items-start justify-between gap-4">
           <div class="space-y-2">
             <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-2xl font-bold text-white">
+              <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
                 {{ data.session.title }} — Players Dashboard
               </h1>
               <StatusBadge :status="data.sessionSummary.status" />
             </div>
 
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
               <span class="inline-flex items-center gap-1.5">
-                <Calendar class="h-3.5 w-3.5 text-brand-400" />
+                <Calendar class="h-3.5 w-3.5 text-emerald-600 dark:text-brand-400" />
                 {{ data.session.sessionDate }}
               </span>
               <span class="inline-flex items-center gap-1.5">
-                <Clock class="h-3.5 w-3.5 text-brand-400" />
+                <Clock class="h-3.5 w-3.5 text-emerald-600 dark:text-brand-400" />
                 {{ data.session.startTime.slice(0, 5) }} – {{ data.session.endTime.slice(0, 5) }}
               </span>
               <span class="inline-flex items-center gap-1.5">
-                <Users class="h-3.5 w-3.5 text-brand-400" />
+                <Users class="h-3.5 w-3.5 text-emerald-600 dark:text-brand-400" />
                 <strong>{{ registeredCount }} / {{ data.sessionSummary.maxPlayers }}</strong>
                 registered
                 <template v-if="waitlistCount > 0">
@@ -360,7 +360,7 @@ function downloadExcel() {
 
           <span
             v-if="isFull"
-            class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30"
+            class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/25 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30"
           >
             All Slots Filled
           </span>
@@ -369,45 +369,45 @@ function downloadExcel() {
 
       <!-- Summary Stat Cards -->
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div class="rounded-2xl border border-slate-800/90 bg-surface-900/70 p-4">
-          <p class="text-xs font-medium text-slate-400">
+        <div class="rounded-2xl border border-emerald-950/10 bg-white/88 p-4 shadow-xs backdrop-blur-md dark:border-slate-800/90 dark:bg-surface-900/75 dark:shadow-none">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
             Registered
           </p>
-          <p class="mt-1 text-2xl font-bold text-white">
+          <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
             {{ registeredCount }}
-            <span class="text-sm font-normal text-slate-400">/ {{ data.sessionSummary.maxPlayers }}</span>
+            <span class="text-sm font-normal text-slate-500 dark:text-slate-400">/ {{ data.sessionSummary.maxPlayers }}</span>
           </p>
         </div>
 
-        <div class="rounded-2xl border border-slate-800/90 bg-surface-900/70 p-4">
-          <p class="text-xs font-medium text-slate-400">
+        <div class="rounded-2xl border border-emerald-950/10 bg-white/88 p-4 shadow-xs backdrop-blur-md dark:border-slate-800/90 dark:bg-surface-900/75 dark:shadow-none">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
             Waiting List
           </p>
-          <p class="mt-1 text-2xl font-bold text-amber-300">
+          <p class="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-300">
             {{ waitlistCount }}
             <span
               v-if="data.session.maxWaitlistPlayers != null"
-              class="text-sm font-normal text-slate-400"
+              class="text-sm font-normal text-slate-500 dark:text-slate-400"
             >
               / {{ data.session.maxWaitlistPlayers }}
             </span>
           </p>
         </div>
 
-        <div class="rounded-2xl border border-slate-800/90 bg-surface-900/70 p-4">
-          <p class="text-xs font-medium text-slate-400">
+        <div class="rounded-2xl border border-emerald-950/10 bg-white/88 p-4 shadow-xs backdrop-blur-md dark:border-slate-800/90 dark:bg-surface-900/75 dark:shadow-none">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
             Paid
           </p>
-          <p class="mt-1 text-2xl font-bold text-emerald-300">
+          <p class="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
             {{ paidCount }}
           </p>
         </div>
 
-        <div class="rounded-2xl border border-slate-800/90 bg-surface-900/70 p-4">
-          <p class="text-xs font-medium text-slate-400">
+        <div class="rounded-2xl border border-emerald-950/10 bg-white/88 p-4 shadow-xs backdrop-blur-md dark:border-slate-800/90 dark:bg-surface-900/75 dark:shadow-none">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
             Pending
           </p>
-          <p class="mt-1 text-2xl font-bold text-amber-300">
+          <p class="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-300">
             {{ pendingCount }}
           </p>
         </div>
@@ -415,7 +415,7 @@ function downloadExcel() {
 
       <div
         v-if="actionError"
-        class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300"
+        class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300"
       >
         {{ actionError }}
       </div>
@@ -444,37 +444,37 @@ function downloadExcel() {
               :class="[
                 'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ring-1',
                 activeFilter === tab.key
-                  ? 'bg-brand-500/20 text-brand-300 ring-brand-500/40'
-                  : 'bg-surface-950 text-slate-400 ring-slate-800 hover:text-white',
+                  ? 'bg-emerald-500/15 text-emerald-800 ring-emerald-600/30 dark:bg-brand-500/20 dark:text-brand-300 dark:ring-brand-500/40'
+                  : 'bg-slate-100/90 text-slate-600 ring-slate-200 hover:text-slate-900 dark:bg-surface-950 dark:text-slate-400 dark:ring-slate-800 dark:hover:text-white',
               ]"
               @click="activeFilter = tab.key"
             >
               <span>{{ tab.label }}</span>
-              <span class="rounded-full bg-slate-800/80 px-1.5 py-0.5 text-[10px] text-slate-300">
+              <span class="rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
                 {{ tab.count }}
               </span>
             </button>
           </div>
 
           <div class="relative w-full sm:w-56">
-            <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+            <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <input
               v-model="searchQuery"
               type="text"
               placeholder="Search player..."
-              class="min-h-9 w-full rounded-xl border border-slate-800 bg-surface-950 pl-8 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-brand-500 focus:outline-none"
+              class="min-h-9 w-full rounded-xl border border-slate-300 bg-white pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none dark:border-slate-800 dark:bg-surface-950 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-brand-500"
             >
           </div>
         </div>
 
-        <div v-if="filteredRows.length === 0" class="py-8 text-center text-xs text-slate-400">
+        <div v-if="filteredRows.length === 0" class="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
           No players match this filter yet.
         </div>
 
         <div v-else class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead>
-              <tr class="border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:text-slate-400">
                 <th class="pb-3 pr-3">
                   Slot
                 </th>
@@ -489,19 +489,19 @@ function downloadExcel() {
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-800/80">
+            <tbody class="divide-y divide-slate-200/80 dark:divide-slate-800/80">
               <tr
                 v-for="row in filteredRows"
                 :key="row.participant.id"
-                class="transition hover:bg-surface-950/40"
+                class="transition hover:bg-slate-100/70 dark:hover:bg-surface-950/40"
               >
                 <td class="whitespace-nowrap py-3 pr-3">
                   <span
                     :class="[
                       'inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs font-semibold',
                       row.registrationType === 'waitlist'
-                        ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30'
-                        : 'bg-slate-800/80 text-slate-300',
+                        ? 'bg-amber-500/15 text-amber-800 ring-1 ring-amber-500/30 dark:text-amber-300'
+                        : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:ring-transparent',
                     ]"
                   >
                     {{ row.slotLabel }}
@@ -509,16 +509,16 @@ function downloadExcel() {
                 </td>
 
                 <td class="py-3 pr-3">
-                  <p class="font-semibold text-white">
+                  <p class="font-semibold text-slate-900 dark:text-white">
                     {{ row.participant.displayName }}
                     <span
                       v-if="row.participant.isGuest"
-                      class="ml-1 text-[11px] font-normal text-slate-400"
+                      class="ml-1 text-[11px] font-normal text-slate-500 dark:text-slate-400"
                     >
                       (Guest)
                     </span>
                   </p>
-                  <p v-if="row.participant.phone" class="text-[11px] text-slate-400">
+                  <p v-if="row.participant.phone" class="text-[11px] text-slate-500 dark:text-slate-400">
                     {{ row.participant.phone }}
                   </p>
                 </td>
@@ -539,7 +539,7 @@ function downloadExcel() {
                 <td class="whitespace-nowrap py-3 text-right">
                   <span
                     v-if="row.registrationType === 'waitlist'"
-                    class="text-xs text-slate-500"
+                    class="text-xs text-slate-400 dark:text-slate-500"
                   >
                     —
                   </span>
@@ -550,7 +550,7 @@ function downloadExcel() {
                   />
                   <div
                     v-else-if="data.isAdmin"
-                    class="inline-flex items-center rounded-lg border border-slate-800 bg-surface-950 p-0.5 text-xs font-medium"
+                    class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/90 p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-surface-950"
                     role="group"
                     :aria-label="`Payment status for ${row.participant.displayName}`"
                   >
@@ -560,8 +560,8 @@ function downloadExcel() {
                       :class="[
                         'rounded-md px-2.5 py-1 transition disabled:opacity-50',
                         row.isPaid
-                          ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-inset ring-emerald-500/40'
-                          : 'text-slate-400 hover:text-white',
+                          ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-inset ring-emerald-500/35 dark:bg-emerald-500/20 dark:text-emerald-300 dark:ring-emerald-500/40'
+                          : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white',
                       ]"
                       @click="handleSetPaymentStatus(row.participant, 'paid')"
                     >
@@ -573,8 +573,8 @@ function downloadExcel() {
                       :class="[
                         'rounded-md px-2.5 py-1 transition disabled:opacity-50',
                         !row.isPaid
-                          ? 'bg-amber-500/20 text-amber-300 ring-1 ring-inset ring-amber-500/40'
-                          : 'text-slate-400 hover:text-white',
+                          ? 'bg-amber-500/15 text-amber-800 ring-1 ring-inset ring-amber-500/35 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/40'
+                          : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white',
                       ]"
                       @click="handleSetPaymentStatus(row.participant, 'pending')"
                     >

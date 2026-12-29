@@ -81,19 +81,19 @@ async function submit(action: RsvpAction) {
 
 <template>
   <AppCard title="Your RSVP">
-    <div v-if="isClosed" class="rounded-xl bg-slate-900 px-4 py-3 text-xs text-slate-400">
-      RSVPs are closed because this session is <strong class="text-white">{{ sessionStatus }}</strong>.
+    <div v-if="isClosed" class="rounded-xl bg-slate-100 px-4 py-3 text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-400">
+      RSVPs are closed because this session is <strong class="text-slate-900 dark:text-white">{{ sessionStatus }}</strong>.
     </div>
 
     <div
       v-else-if="!isAuthenticated"
-      class="rounded-xl border border-slate-800 bg-surface-950/70 p-4 space-y-3"
+      class="rounded-xl border border-slate-200 bg-slate-50/90 p-4 space-y-3 dark:border-slate-800 dark:bg-surface-950/70"
     >
       <div class="space-y-1">
-        <p class="text-sm font-semibold text-white">
+        <p class="text-sm font-semibold text-slate-900 dark:text-white">
           Sign in to RSVP for this session
         </p>
-        <p class="text-xs text-slate-400">
+        <p class="text-xs text-slate-500 dark:text-slate-400">
           Members sign in once so your spot, waitlist promotions, and payment status stay linked to your account.
         </p>
       </div>
@@ -112,7 +112,7 @@ async function submit(action: RsvpAction) {
     <div v-else class="space-y-4">
       <div
         v-if="errorMessage"
-        class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+        class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300"
       >
         {{ errorMessage }}
       </div>
@@ -155,7 +155,7 @@ async function submit(action: RsvpAction) {
 
       <p
         v-if="currentRsvp === 'waitlist'"
-        class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200"
+        class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200"
       >
         Session is currently full ({{ goingCount }}/{{ maxPlayers }}). You are
         <strong>#{{ currentWaitlistPosition }}</strong> on the FIFO waitlist and will be promoted automatically if a player cancels or another court is added.

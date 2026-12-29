@@ -226,10 +226,10 @@ onBeforeUnmount(() => {
     <label
       v-if="label"
       :for="id"
-      class="block text-xs font-medium text-slate-300"
+      class="block text-xs font-medium text-slate-700 dark:text-slate-300"
     >
       {{ label }}
-      <span v-if="required" class="text-rose-400">*</span>
+      <span v-if="required" class="text-rose-500 dark:text-rose-400">*</span>
     </label>
 
     <div class="relative">
@@ -252,14 +252,14 @@ onBeforeUnmount(() => {
         :aria-label="ariaLabel"
         :disabled="disabled"
         :class="[
-          'flex w-full cursor-pointer items-center justify-between border bg-surface-950 text-left font-medium transition focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
+          'flex w-full cursor-pointer items-center justify-between border bg-white text-left font-medium transition focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-surface-950',
           triggerSizeClasses,
-          isPlaceholder ? 'text-slate-400' : 'text-white',
+          isPlaceholder ? 'text-slate-400' : 'text-slate-900 dark:text-white',
           error
-            ? 'border-rose-500/80 focus:border-rose-400 focus:ring-rose-500/30'
+            ? 'border-rose-500/80 focus:border-rose-500 focus:ring-rose-500/25 dark:focus:border-rose-400 dark:focus:ring-rose-500/30'
             : isOpen
-              ? 'border-brand-500 ring-2 ring-brand-500/25'
-              : 'border-slate-700 hover:border-slate-600 focus:border-brand-500 focus:ring-brand-500/25',
+              ? 'border-emerald-600 ring-2 ring-emerald-500/20 dark:border-brand-500 dark:ring-brand-500/25'
+              : 'border-slate-300 hover:border-slate-400 focus:border-emerald-600 focus:ring-emerald-500/20 dark:border-slate-700 dark:hover:border-slate-600 dark:focus:border-brand-500 dark:focus:ring-brand-500/25',
         ]"
         @click="toggleMenu"
         @keydown="handleKeydown"
@@ -269,7 +269,7 @@ onBeforeUnmount(() => {
           :class="[
             'pointer-events-none absolute top-1/2 -translate-y-1/2 text-slate-400 transition-transform duration-150',
             iconClasses,
-            isOpen ? 'rotate-180 text-brand-400' : '',
+            isOpen ? 'rotate-180 text-emerald-600 dark:text-brand-400' : '',
           ]"
           aria-hidden="true"
         />
@@ -282,7 +282,7 @@ onBeforeUnmount(() => {
         ref="menuRef"
         role="listbox"
         :style="menuStyle"
-        class="z-[60] overflow-y-auto rounded-xl border border-slate-700/90 bg-surface-900 p-1 shadow-2xl shadow-black/70"
+        class="z-[60] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl shadow-slate-900/15 dark:border-slate-700/90 dark:bg-surface-900 dark:shadow-2xl dark:shadow-black/70"
       >
         <button
           v-for="(opt, idx) in options"
@@ -294,10 +294,10 @@ onBeforeUnmount(() => {
             'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left transition',
             size === 'md' ? 'text-sm' : 'text-xs',
             String(opt.value) === String(model ?? '')
-              ? 'bg-brand-500/15 font-semibold text-brand-300'
+              ? 'bg-emerald-500/15 font-semibold text-emerald-700 dark:bg-brand-500/15 dark:text-brand-300'
               : idx === highlightedIndex
-                ? 'bg-slate-800 text-white'
-                : 'text-slate-200 hover:bg-slate-800/80 hover:text-white',
+                ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white'
+                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800/80 dark:hover:text-white',
           ]"
           @mouseenter="highlightedIndex = idx"
           @click="selectOption(opt)"
@@ -305,16 +305,16 @@ onBeforeUnmount(() => {
           <span class="truncate">{{ opt.label }}</span>
           <Check
             v-if="String(opt.value) === String(model ?? '')"
-            class="h-3.5 w-3.5 shrink-0 text-brand-400"
+            class="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-brand-400"
           />
         </button>
       </div>
     </Teleport>
 
-    <p v-if="error" class="text-xs text-rose-400">
+    <p v-if="error" class="text-xs text-rose-600 dark:text-rose-400">
       {{ error }}
     </p>
-    <p v-else-if="hint" class="text-xs text-slate-400">
+    <p v-else-if="hint" class="text-xs text-slate-500 dark:text-slate-400">
       {{ hint }}
     </p>
   </div>

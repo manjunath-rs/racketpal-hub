@@ -48,7 +48,7 @@ describe('whatsapp share formatters', () => {
     })
     expect(confirmMsg).toContain('Hi Rahul!')
     expect(confirmMsg).toContain('435289102345')
-    expect(confirmMsg).toContain('Proof uploaded on RacketPal')
+    expect(confirmMsg).toContain('Proof uploaded on RacketPalHub')
 
     const reminderMsg = formatPaymentReminderMessage({
       sessionTitle: 'Saturday Smash',

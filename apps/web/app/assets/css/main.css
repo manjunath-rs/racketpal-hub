@@ -1,28 +1,96 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
+  --font-logo: 'Exo 2', ui-sans-serif, system-ui, sans-serif;
+  --color-brand-200: #a7f3d0;
+  --color-brand-300: #6ee7b7;
   --color-brand-400: #34d399;
   --color-brand-500: #10b981;
   --color-brand-600: #059669;
-  --color-surface-950: #020617;
-  --color-surface-900: #0f172a;
-  --color-surface-800: #1e293b;
+  --color-brand-700: #047857;
+  --color-surface-950: #060d14;
+  --color-surface-900: #0d1926;
+  --color-surface-800: #162638;
   --color-whatsapp: #25d366;
   --color-whatsapp-hover: #1ebe5b;
+}
+
+:root {
+  --rp-bg: #f2f7f4;
+  --rp-glow-primary: rgba(16, 185, 129, 0.14);
+  --rp-glow-secondary: rgba(14, 165, 233, 0.10);
+  --rp-glow-warm: rgba(245, 158, 11, 0.06);
+  --rp-mesh-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23059669' stroke-opacity='0.085' stroke-width='0.85'%3E%3Cpath d='M0 22 L22 0 L44 22 L22 44 Z'/%3E%3Cpath d='M0 0 L44 44 M44 0 L0 44' stroke-opacity='0.04'/%3E%3C/g%3E%3Ccircle cx='22' cy='22' r='1.15' fill='%23047857' fill-opacity='0.14'/%3E%3Ccircle cx='0' cy='0' r='1' fill='%23047857' fill-opacity='0.12'/%3E%3Ccircle cx='44' cy='0' r='1' fill='%23047857' fill-opacity='0.12'/%3E%3Ccircle cx='0' cy='44' r='1' fill='%23047857' fill-opacity='0.12'/%3E%3Ccircle cx='44' cy='44' r='1' fill='%23047857' fill-opacity='0.12'/%3E%3C/svg%3E");
+  --rp-grain-opacity: 0.032;
+}
+
+:root.dark,
+:root[data-theme="dark"] {
+  --rp-bg: #060d14;
+  --rp-glow-primary: rgba(16, 185, 129, 0.16);
+  --rp-glow-secondary: rgba(20, 184, 166, 0.11);
+  --rp-glow-warm: rgba(56, 189, 248, 0.08);
+  --rp-mesh-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%2334d399' stroke-opacity='0.085' stroke-width='0.85'%3E%3Cpath d='M0 22 L22 0 L44 22 L22 44 Z'/%3E%3Cpath d='M0 0 L44 44 M44 0 L0 44' stroke-opacity='0.04'/%3E%3C/g%3E%3Ccircle cx='22' cy='22' r='1.15' fill='%236ee7b7' fill-opacity='0.16'/%3E%3Ccircle cx='0' cy='0' r='1' fill='%236ee7b7' fill-opacity='0.13'/%3E%3Ccircle cx='44' cy='0' r='1' fill='%236ee7b7' fill-opacity='0.13'/%3E%3Ccircle cx='0' cy='44' r='1' fill='%236ee7b7' fill-opacity='0.13'/%3E%3Ccircle cx='44' cy='44' r='1' fill='%236ee7b7' fill-opacity='0.13'/%3E%3C/svg%3E");
+  --rp-grain-opacity: 0.045;
 }
 
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
-    color-scheme: dark;
+    background-color: var(--rp-bg);
   }
 
   body {
-    @apply bg-surface-950 text-slate-100 antialiased selection:bg-brand-500/30 selection:text-white;
+    @apply min-h-screen text-slate-900 antialiased transition-colors duration-300 selection:bg-brand-500/25 selection:text-emerald-950 dark:text-slate-100 dark:selection:bg-brand-500/30 dark:selection:text-white;
+    background-color: var(--rp-bg);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, var(--rp-glow-primary), transparent 65%),
+      radial-gradient(ellipse 55% 45% at 100% 10%, var(--rp-glow-secondary), transparent 60%),
+      radial-gradient(ellipse 50% 45% at 0% 85%, var(--rp-glow-warm), transparent 65%),
+      var(--rp-mesh-pattern);
+    background-attachment: fixed, fixed, fixed, fixed;
+    background-size: auto, auto, auto, 44px 44px;
   }
 
   button,
   [role="button"] {
     cursor: pointer;
   }
+}
+
+/* Tactile fine court-surface grain overlay */
+.court-texture-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--rp-grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+}
+
+/* Decorative badminton court accent for hero cards */
+.court-hero-accent {
+  position: relative;
+  overflow: hidden;
+}
+
+.court-hero-accent::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 92% 18%, rgba(16, 185, 129, 0.14), transparent 48%),
+    linear-gradient(125deg, rgba(16, 185, 129, 0.06) 0%, transparent 45%);
+}
+
+:root.dark .court-hero-accent::before,
+:root[data-theme="dark"] .court-hero-accent::before {
+  background-image:
+    radial-gradient(circle at 92% 18%, rgba(52, 211, 153, 0.16), transparent 50%),
+    linear-gradient(125deg, rgba(16, 185, 129, 0.10) 0%, transparent 48%);
 }

@@ -130,7 +130,7 @@ async function handleRemove() {
     <form id="court-form" class="space-y-4" @submit.prevent="handleSubmit">
       <div
         v-if="errorMessage"
-        class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+        class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300"
       >
         {{ errorMessage }}
       </div>

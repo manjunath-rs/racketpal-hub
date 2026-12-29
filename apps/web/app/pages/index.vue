@@ -2,7 +2,6 @@
 import {
   CalendarPlus,
   LayoutDashboard,
-  LogIn,
   UserPlus,
 } from 'lucide-vue-next'
 import type { RsvpStatus, SessionStatus } from '@racketpal/shared'
@@ -27,7 +26,7 @@ type SessionFilter = 'upcoming' | 'past' | 'all'
 
 const { request } = useApi()
 const { isAuthenticated, isAdmin } = useAuth()
-const { openLogin, openRegister } = useLoginModal()
+const { openRegister } = useLoginModal()
 
 const activeFilter = ref<SessionFilter>('upcoming')
 const hasInitializedFilter = ref(false)
@@ -98,16 +97,18 @@ function myRsvpLabel(s: SessionListItem): string | undefined {
 
 <template>
   <div class="space-y-6">
-    <AppCard>
-      <div class="flex flex-wrap items-start justify-between gap-4">
+    <AppCard class="court-hero-accent">
+      <div class="relative flex flex-wrap items-start justify-between gap-4">
         <div class="max-w-xl">
-          <p class="text-xs font-semibold uppercase tracking-wider text-brand-400">
-            Badminton Club Hub
-          </p>
-          <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-brand-500/15 dark:text-brand-400 dark:ring-brand-500/30"
+          >
+            🏸 Badminton Club Hub
+          </span>
+          <h1 class="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
             Organize badminton games without the group-chat chaos.
           </h1>
-          <p class="mt-2 text-sm text-slate-400">
+          <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">
             Schedule club matches, manage courts and player limits with an automatic FIFO waitlist, and track Paid or Pending status in one place.
           </p>
         </div>
@@ -122,11 +123,7 @@ function myRsvpLabel(s: SessionListItem): string | undefined {
         </div>
 
         <div v-else-if="!isAuthenticated" class="flex flex-wrap items-center gap-2">
-          <AppButton size="sm" @click="openLogin()">
-            <LogIn class="h-4 w-4" />
-            Sign In
-          </AppButton>
-          <AppButton variant="secondary" size="sm" @click="openRegister()">
+          <AppButton size="sm" @click="openRegister()">
             <UserPlus class="h-4 w-4" />
             Create Account
           </AppButton>
@@ -152,38 +149,38 @@ function myRsvpLabel(s: SessionListItem): string | undefined {
             :class="[
               'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition ring-1',
               activeFilter === tab.key
-                ? 'bg-brand-500/20 text-brand-300 ring-brand-500/40'
-                : 'bg-surface-950 text-slate-400 ring-slate-800 hover:text-white',
+                ? 'bg-emerald-500/15 text-emerald-800 ring-emerald-600/30 dark:bg-brand-500/20 dark:text-brand-300 dark:ring-brand-500/40'
+                : 'bg-slate-100/90 text-slate-600 ring-slate-200 hover:text-slate-900 dark:bg-surface-950 dark:text-slate-400 dark:ring-slate-800 dark:hover:text-white',
             ]"
             @click="activeFilter = tab.key"
           >
             <span>{{ tab.label }}</span>
-            <span class="rounded-full bg-slate-800/80 px-1.5 py-0.5 text-[10px] text-slate-300">
+            <span class="rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
               {{ tab.count }}
             </span>
           </button>
         </div>
       </template>
 
-      <div v-if="allSessions.length === 0" class="py-4 text-center text-xs text-slate-400">
+      <div v-if="allSessions.length === 0" class="py-4 text-center text-xs text-slate-500 dark:text-slate-400">
         <template v-if="isAdmin">
-          No sessions yet. Click <strong class="text-slate-200">New Session</strong> above to schedule your first match and get a shareable WhatsApp invite link!
+          No sessions yet. Click <strong class="text-slate-900 dark:text-slate-200">New Session</strong> above to schedule your first match and get a shareable WhatsApp invite link!
         </template>
         <template v-else>
           No open sessions right now. Check back soon or open a WhatsApp invite link from an Admin!
         </template>
       </div>
 
-      <div v-else-if="visibleSessions.length === 0" class="py-4 text-center text-xs text-slate-400">
+      <div v-else-if="visibleSessions.length === 0" class="py-4 text-center text-xs text-slate-500 dark:text-slate-400">
         <template v-if="activeFilter === 'upcoming'">
-          No upcoming sessions right now. Switch to <strong class="text-slate-200">Past</strong><template v-if="isAdmin"> or click <strong class="text-slate-200">New Session</strong> above</template>.
+          No upcoming sessions right now. Switch to <strong class="text-slate-900 dark:text-slate-200">Past</strong><template v-if="isAdmin"> or click <strong class="text-slate-900 dark:text-slate-200">New Session</strong> above</template>.
         </template>
         <template v-else>
           No past sessions yet.
         </template>
       </div>
 
-      <ul v-else class="divide-y divide-slate-800/80">
+      <ul v-else class="divide-y divide-slate-200/80 dark:divide-slate-800/80">
         <li
           v-for="s in visibleSessions"
           :key="s.id"
@@ -193,15 +190,15 @@ function myRsvpLabel(s: SessionListItem): string | undefined {
             :to="`/sessions/${s.id}`"
             class="group min-w-0 flex-1"
           >
-            <p class="text-sm font-semibold text-white transition group-hover:text-brand-400">
+            <p class="text-sm font-semibold text-slate-900 transition group-hover:text-emerald-700 dark:text-white dark:group-hover:text-brand-400">
               {{ s.title }}
             </p>
-            <p class="mt-0.5 text-xs text-slate-400">
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {{ s.sessionDate }} • {{ s.startTime.slice(0, 5) }}–{{ s.endTime.slice(0, 5) }} • {{ s.venue }}
             </p>
           </NuxtLink>
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="text-slate-300">
+            <span class="text-slate-700 dark:text-slate-300">
               <strong>{{ s.goingCount }}/{{ s.maxPlayers }}</strong>
               <template v-if="s.waitlistCount > 0"> (+{{ s.waitlistCount }} WL)</template>
             </span>

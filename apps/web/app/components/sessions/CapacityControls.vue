@@ -94,20 +94,20 @@ async function handleSave() {
     <form class="space-y-3" @submit.prevent="handleSave">
       <div
         v-if="errorMessage"
-        class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-300"
+        class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-700 dark:text-rose-300"
       >
         {{ errorMessage }}
       </div>
 
       <div class="flex flex-wrap items-end gap-4">
         <div class="space-y-1.5">
-          <label for="cap-players" class="block text-xs font-medium text-slate-300">
+          <label for="cap-players" class="block text-xs font-medium text-slate-700 dark:text-slate-300">
             #ofPlayers
           </label>
           <div class="inline-flex items-center gap-1.5">
             <button
               type="button"
-              class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700 bg-surface-950 text-slate-300 transition hover:border-slate-500 hover:text-white disabled:opacity-40"
+              class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-900 disabled:opacity-40 dark:border-slate-700 dark:bg-surface-950 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-white"
               :disabled="normalizedPlayers <= minAllowedPlayers || saving"
               aria-label="Decrease #ofPlayers"
               @click="stepPlayers(-1)"
@@ -121,11 +121,11 @@ async function handleSave() {
               :min="minAllowedPlayers"
               max="64"
               required
-              class="h-10 w-20 rounded-xl border border-slate-700 bg-surface-950 px-3 text-center text-sm font-semibold text-white focus:border-brand-500 focus:outline-none"
+              class="h-10 w-20 rounded-xl border border-slate-300 bg-white px-3 text-center text-sm font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-surface-950 dark:text-white dark:focus:border-brand-500"
             >
             <button
               type="button"
-              class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700 bg-surface-950 text-slate-300 transition hover:border-slate-500 hover:text-white disabled:opacity-40"
+              class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-900 disabled:opacity-40 dark:border-slate-700 dark:bg-surface-950 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-white"
               :disabled="normalizedPlayers >= 64 || saving"
               aria-label="Increase #ofPlayers"
               @click="stepPlayers(1)"
@@ -136,13 +136,13 @@ async function handleSave() {
         </div>
 
         <div class="space-y-1.5">
-          <label for="cap-waitlist" class="block text-xs font-medium text-slate-300">
+          <label for="cap-waitlist" class="block text-xs font-medium text-slate-700 dark:text-slate-300">
             #ofwaitlist
           </label>
           <div class="inline-flex items-center gap-1.5">
             <button
               type="button"
-              class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700 bg-surface-950 text-slate-300 transition hover:border-slate-500 hover:text-white disabled:opacity-40"
+              class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-900 disabled:opacity-40 dark:border-slate-700 dark:bg-surface-950 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-white"
               :disabled="(normalizedWaitlist ?? 0) <= 0 || saving"
               aria-label="Decrease #ofwaitlist"
               @click="stepWaitlist(-1)"
@@ -156,11 +156,11 @@ async function handleSave() {
               min="0"
               max="64"
               placeholder="∞"
-              class="h-10 w-20 rounded-xl border border-slate-700 bg-surface-950 px-3 text-center text-sm font-semibold text-white placeholder:text-slate-500 focus:border-brand-500 focus:outline-none"
+              class="h-10 w-20 rounded-xl border border-slate-300 bg-white px-3 text-center text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-surface-950 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-brand-500"
             >
             <button
               type="button"
-              class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700 bg-surface-950 text-slate-300 transition hover:border-slate-500 hover:text-white disabled:opacity-40"
+              class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-900 disabled:opacity-40 dark:border-slate-700 dark:bg-surface-950 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-white"
               :disabled="(normalizedWaitlist ?? 0) >= 64 || saving"
               aria-label="Increase #ofwaitlist"
               @click="stepWaitlist(1)"

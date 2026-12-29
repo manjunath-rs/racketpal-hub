@@ -343,10 +343,10 @@ async function handleSaveDetails() {
 
 <template>
   <div class="space-y-6">
-    <div v-if="pending && !data" class="h-48 animate-pulse rounded-2xl border border-slate-800 bg-surface-900/50" />
+    <div v-if="pending && !data" class="h-48 animate-pulse rounded-2xl border border-slate-200 bg-white/60 dark:border-slate-800 dark:bg-surface-900/50" />
 
     <AppCard v-else-if="error || !data" title="Session Unavailable">
-      <p class="text-sm text-slate-400">
+      <p class="text-sm text-slate-600 dark:text-slate-400">
         {{ extractApiError(error, 'This session could not be loaded or no longer exists.') }}
       </p>
       <template #footer>
@@ -365,31 +365,31 @@ async function handleSaveDetails() {
 
     <template v-else-if="data">
       <!-- Header & Share Bar -->
-      <AppCard>
-        <div class="flex flex-wrap items-start justify-between gap-4">
+      <AppCard class="court-hero-accent">
+        <div class="relative flex flex-wrap items-start justify-between gap-4">
           <div class="space-y-2">
             <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-2xl font-bold text-white">
+              <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
                 {{ data.session.title }}
               </h1>
               <StatusBadge :status="data.sessionSummary.status" />
             </div>
 
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
               <span class="inline-flex items-center gap-1.5">
-                <Calendar class="h-3.5 w-3.5 text-brand-400" />
+                <Calendar class="h-3.5 w-3.5 text-emerald-600 dark:text-brand-400" />
                 {{ data.session.sessionDate }}
               </span>
               <span class="inline-flex items-center gap-1.5">
-                <Clock class="h-3.5 w-3.5 text-brand-400" />
+                <Clock class="h-3.5 w-3.5 text-emerald-600 dark:text-brand-400" />
                 {{ data.session.startTime.slice(0, 5) }} – {{ data.session.endTime.slice(0, 5) }}
               </span>
               <span class="inline-flex items-center gap-1.5">
-                <MapPin class="h-3.5 w-3.5 text-brand-400" />
+                <MapPin class="h-3.5 w-3.5 text-emerald-600 dark:text-brand-400" />
                 {{ data.session.venue }}
               </span>
               <span class="inline-flex items-center gap-1.5">
-                <Users class="h-3.5 w-3.5 text-brand-400" />
+                <Users class="h-3.5 w-3.5 text-emerald-600 dark:text-brand-400" />
                 <strong>{{ data.sessionSummary.goingCount }} / {{ data.sessionSummary.maxPlayers }}</strong>
                 confirmed
               </span>
@@ -404,7 +404,7 @@ async function handleSaveDetails() {
               </AppButton>
             </NuxtLink>
             <AppButton variant="secondary" size="sm" @click="copyInvite">
-              <Check v-if="copied" class="h-4 w-4 text-brand-400" />
+              <Check v-if="copied" class="h-4 w-4 text-emerald-600 dark:text-brand-400" />
               <Copy v-else class="h-4 w-4" />
               {{ copied ? 'Copied!' : 'Copy Invite' }}
             </AppButton>
@@ -419,11 +419,11 @@ async function handleSaveDetails() {
 
         <template v-if="data.isAdmin" #footer>
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="text-slate-400">
+            <span class="text-slate-500 dark:text-slate-400">
               Payment Status:
-              <strong class="text-emerald-300">{{ paidCount }} Paid</strong>
+              <strong class="text-emerald-700 dark:text-emerald-300">{{ paidCount }} Paid</strong>
               •
-              <strong class="text-amber-300">{{ pendingCount }} Pending</strong>
+              <strong class="text-amber-700 dark:text-amber-300">{{ pendingCount }} Pending</strong>
             </span>
 
             <div class="flex flex-wrap items-center gap-2">
@@ -459,15 +459,15 @@ async function handleSaveDetails() {
                 size="sm"
                 @click="confirmingCancel = true"
               >
-                <XCircle class="h-3.5 w-3.5 text-rose-400" />
-                <span class="text-rose-300">Cancel</span>
+                <XCircle class="h-3.5 w-3.5 text-rose-500 dark:text-rose-400" />
+                <span class="text-rose-600 dark:text-rose-300">Cancel</span>
               </AppButton>
             </div>
           </div>
 
           <div
             v-if="confirmingCancel"
-            class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+            class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-200"
           >
             <span>Cancel this session? Paid players will be marked <strong>Refund Due</strong> and notified.</span>
             <div class="flex items-center gap-2">
@@ -486,11 +486,11 @@ async function handleSaveDetails() {
         v-if="allPlayersRegistered"
         class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3.5"
       >
-        <div class="text-xs text-emerald-200">
-          <p class="font-semibold text-white">
+        <div class="text-xs text-emerald-900 dark:text-emerald-200">
+          <p class="font-semibold text-emerald-950 dark:text-white">
             All {{ data.sessionSummary.maxPlayers }} players are registered!
           </p>
-          <p class="mt-0.5 text-emerald-200/80">
+          <p class="mt-0.5 text-emerald-800/80 dark:text-emerald-200/80">
             View registered &amp; waiting list players with payment status in one place.
           </p>
         </div>
@@ -504,7 +504,7 @@ async function handleSaveDetails() {
 
       <div
         v-if="actionError"
-        class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300"
+        class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300"
       >
         {{ actionError }}
       </div>
@@ -565,18 +565,18 @@ async function handleSaveDetails() {
         <div v-if="data.going.length === 0" class="py-4 text-center text-xs text-slate-500">
           No confirmed players yet. Share the invite link to fill spots!
         </div>
-        <ul v-else class="divide-y divide-slate-800/80">
+        <ul v-else class="divide-y divide-slate-200/80 dark:divide-slate-800/80">
           <li
             v-for="(player, idx) in data.going"
             :key="player.id"
             class="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
           >
             <div class="flex items-center gap-3">
-              <span class="text-xs font-mono text-slate-500">{{ idx + 1 }}.</span>
+              <span class="text-xs font-mono text-slate-400 dark:text-slate-500">{{ idx + 1 }}.</span>
               <div>
-                <p class="text-sm font-semibold text-white">
+                <p class="text-sm font-semibold text-slate-900 dark:text-white">
                   {{ player.displayName }}
-                  <span v-if="player.isGuest" class="ml-1 text-[11px] font-normal text-slate-400">(Guest)</span>
+                  <span v-if="player.isGuest" class="ml-1 text-[11px] font-normal text-slate-500 dark:text-slate-400">(Guest)</span>
                 </p>
               </div>
             </div>
@@ -588,7 +588,7 @@ async function handleSaveDetails() {
               />
               <div
                 v-else-if="data.isAdmin"
-                class="inline-flex items-center rounded-lg border border-slate-800 bg-surface-950 p-0.5 text-xs font-medium"
+                class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/90 p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-surface-950"
                 role="group"
                 :aria-label="`Payment status for ${player.displayName}`"
               >
@@ -598,8 +598,8 @@ async function handleSaveDetails() {
                   :class="[
                     'rounded-md px-2.5 py-1 transition disabled:opacity-50',
                     player.paymentStatus === 'paid'
-                      ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-inset ring-emerald-500/40'
-                      : 'text-slate-400 hover:text-white',
+                      ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-inset ring-emerald-500/35 dark:bg-emerald-500/20 dark:text-emerald-300 dark:ring-emerald-500/40'
+                      : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white',
                   ]"
                   @click="handleSetPaymentStatus(player, 'paid')"
                 >
@@ -611,8 +611,8 @@ async function handleSaveDetails() {
                   :class="[
                     'rounded-md px-2.5 py-1 transition disabled:opacity-50',
                     player.paymentStatus !== 'paid'
-                      ? 'bg-amber-500/20 text-amber-300 ring-1 ring-inset ring-amber-500/40'
-                      : 'text-slate-400 hover:text-white',
+                      ? 'bg-amber-500/15 text-amber-800 ring-1 ring-inset ring-amber-500/35 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/40'
+                      : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white',
                   ]"
                   @click="handleSetPaymentStatus(player, 'pending')"
                 >
@@ -629,7 +629,7 @@ async function handleSaveDetails() {
                 size="sm"
                 @click="handleRemoveParticipant(player.id)"
               >
-                <Trash2 class="h-3.5 w-3.5 text-rose-400" />
+                <Trash2 class="h-3.5 w-3.5 text-rose-500 dark:text-rose-400" />
               </AppButton>
             </div>
           </li>
@@ -668,14 +668,14 @@ async function handleSaveDetails() {
         <form id="add-guest-form" class="space-y-4" @submit.prevent="handleAddGuest">
           <div
             v-if="addGuestError"
-            class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+            class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300"
           >
             {{ addGuestError }}
           </div>
 
           <p
             v-if="data.sessionSummary.goingCount >= data.sessionSummary.maxPlayers"
-            class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200"
+            class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200"
           >
             Session is currently full ({{ data.sessionSummary.goingCount }}/{{ data.sessionSummary.maxPlayers }}). This guest will be added to the FIFO waitlist.
           </p>
@@ -720,7 +720,7 @@ async function handleSaveDetails() {
         <form id="edit-session-details-form" class="space-y-4" @submit.prevent="handleSaveDetails">
           <div
             v-if="editError"
-            class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+            class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300"
           >
             {{ editError }}
           </div>

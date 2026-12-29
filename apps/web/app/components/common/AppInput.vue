@@ -52,10 +52,10 @@ watch(
     <label
       v-if="label"
       :for="id"
-      class="block text-xs font-medium text-slate-300"
+      class="block text-xs font-medium text-slate-700 dark:text-slate-300"
     >
       {{ label }}
-      <span v-if="required" class="text-rose-400">*</span>
+      <span v-if="required" class="text-rose-500 dark:text-rose-400">*</span>
     </label>
 
     <div class="relative">
@@ -70,11 +70,11 @@ watch(
         :min="min"
         :max="max"
         :class="[
-          'min-h-11 w-full rounded-xl border bg-surface-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 transition focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
+          'min-h-11 w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-surface-950 dark:text-white dark:placeholder:text-slate-500',
           showToggle ? 'pr-11' : '',
           error
-            ? 'border-rose-500/80 focus:border-rose-400 focus:ring-rose-500/30'
-            : 'border-slate-700 focus:border-brand-500 focus:ring-brand-500/25',
+            ? 'border-rose-500/80 focus:border-rose-500 focus:ring-rose-500/25 dark:focus:border-rose-400 dark:focus:ring-rose-500/30'
+            : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-500/20 dark:border-slate-700 dark:focus:border-brand-500 dark:focus:ring-brand-500/25',
         ]"
         @blur="emit('blur', $event)"
       >
@@ -85,7 +85,7 @@ watch(
         :disabled="disabled"
         :aria-label="showPassword ? 'Hide password' : 'Show password'"
         :aria-pressed="showPassword"
-        class="absolute inset-y-0 right-1.5 my-auto inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:pointer-events-none disabled:opacity-50"
+        class="absolute inset-y-0 right-1.5 my-auto inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:pointer-events-none disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-800/80 dark:hover:text-white"
         @click="showPassword = !showPassword"
       >
         <EyeOff v-if="showPassword" class="h-4 w-4" />
@@ -93,10 +93,10 @@ watch(
       </button>
     </div>
 
-    <p v-if="error" class="text-xs text-rose-400">
+    <p v-if="error" class="text-xs text-rose-600 dark:text-rose-400">
       {{ error }}
     </p>
-    <p v-else-if="hint" class="text-xs text-slate-400">
+    <p v-else-if="hint" class="text-xs text-slate-500 dark:text-slate-400">
       {{ hint }}
     </p>
   </div>

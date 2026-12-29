@@ -130,21 +130,21 @@ async function handlePasswordReset() {
   <div class="space-y-6">
     <div>
       <div class="flex flex-wrap items-center gap-2.5">
-        <h1 class="text-2xl font-bold text-white">
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
           My Profile
         </h1>
         <span
           :class="[
             'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset',
             isAdmin
-              ? 'bg-brand-500/15 text-brand-300 ring-brand-500/30'
-              : 'bg-slate-800 text-slate-300 ring-slate-700',
+              ? 'bg-emerald-500/12 text-emerald-700 ring-emerald-600/25 dark:bg-brand-500/15 dark:text-brand-300 dark:ring-brand-500/30'
+              : 'bg-slate-200/80 text-slate-700 ring-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700',
           ]"
         >
           {{ isAdmin ? 'Admin' : 'Player' }}
         </span>
       </div>
-      <p class="mt-1 text-sm text-slate-400">
+      <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
         Update your player photo, display name, contact number, self-rating, and active sessions.
       </p>
     </div>
@@ -153,7 +153,7 @@ async function handlePasswordReset() {
       <form class="space-y-4" @submit.prevent="handleSave">
         <div
           v-if="errorMessage"
-          class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+          class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300"
         >
           {{ errorMessage }}
         </div>
@@ -161,10 +161,10 @@ async function handlePasswordReset() {
         <div class="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)_minmax(0,1fr)] md:items-stretch">
           <!-- Column 1: Profile photo upload -->
           <div
-            class="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-slate-800/80 bg-surface-950/60 p-4 text-center"
+            class="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-slate-200/90 bg-slate-50/80 p-4 text-center dark:border-slate-800/80 dark:bg-surface-950/60"
           >
             <div
-              class="inline-flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-slate-700 bg-brand-500/15 text-xl font-bold text-brand-300"
+              class="inline-flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-emerald-500/30 bg-emerald-500/10 text-xl font-bold text-emerald-700 dark:border-slate-700 dark:bg-brand-500/15 dark:text-brand-300"
             >
               <img
                 v-if="avatarUrl"
@@ -176,7 +176,7 @@ async function handlePasswordReset() {
             </div>
 
             <div class="space-y-0.5">
-              <p class="text-xs font-semibold text-slate-200">
+              <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">
                 Player Photo
               </p>
               <p class="text-[11px] text-slate-500">
@@ -234,7 +234,7 @@ async function handlePasswordReset() {
 
           <!-- Column 3: Address section -->
           <div class="flex flex-col space-y-1.5">
-            <label for="prof-address" class="block text-xs font-medium text-slate-300">
+            <label for="prof-address" class="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Address
             </label>
             <textarea
@@ -243,12 +243,12 @@ async function handlePasswordReset() {
               rows="6"
               maxlength="500"
               placeholder="House / Flat no, street, area, city, postal code..."
-              class="w-full flex-1 resize-none rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25"
+              class="w-full flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-surface-950 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-brand-500 dark:focus:ring-brand-500/25"
             />
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3 border-t border-slate-800/80 pt-4">
+        <div class="flex flex-wrap items-center gap-3 border-t border-slate-200/80 pt-4 dark:border-slate-800/80">
           <AppButton type="submit" :loading="saving">
             <Check v-if="saved" class="h-4 w-4" />
             <Save v-else class="h-4 w-4" />
@@ -272,16 +272,16 @@ async function handlePasswordReset() {
       <form :key="passwordFormKey" class="space-y-4" @submit.prevent="handlePasswordReset">
         <div
           v-if="passwordError"
-          class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+          class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300"
         >
           {{ passwordError }}
         </div>
 
         <div
           v-if="passwordSaved"
-          class="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200"
+          class="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-800 dark:text-emerald-200"
         >
-          <Check class="h-4 w-4 shrink-0 text-emerald-400" />
+          <Check class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <span>Password updated! Other active sessions have been signed out.</span>
         </div>
 

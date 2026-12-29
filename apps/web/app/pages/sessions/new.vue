@@ -275,17 +275,17 @@ async function handleSubmit() {
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-2xl font-bold text-white">
+      <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
         Schedule Badminton Session
       </h1>
-      <p class="mt-1 text-sm text-slate-400">
+      <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
         Add one or multiple date &amp; time slots—then share the invite links on WhatsApp.
       </p>
     </div>
 
     <div
       v-if="errorMessage"
-      class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300"
+      class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300"
     >
       {{ errorMessage }}
     </div>
@@ -298,23 +298,23 @@ async function handleSubmit() {
     >
       <template #actions>
         <AppButton variant="secondary" size="sm" @click="copyAllInvites">
-          <Check v-if="copiedAll" class="h-3.5 w-3.5 text-brand-400" />
+          <Check v-if="copiedAll" class="h-3.5 w-3.5 text-emerald-600 dark:text-brand-400" />
           <Copy v-else class="h-3.5 w-3.5" />
           {{ copiedAll ? 'Copied All!' : 'Copy All Invites' }}
         </AppButton>
       </template>
 
-      <ul class="divide-y divide-slate-800/80">
+      <ul class="divide-y divide-slate-200/80 dark:divide-slate-800/80">
         <li
           v-for="s in createdSessions"
           :key="s.id"
           class="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
         >
           <div>
-            <p class="text-sm font-semibold text-white">
+            <p class="text-sm font-semibold text-slate-900 dark:text-white">
               {{ s.title }}
             </p>
-            <p class="mt-0.5 text-xs text-slate-400">
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {{ s.sessionDate }} • {{ s.startTime.slice(0, 5) }}–{{ s.endTime.slice(0, 5) }} •
               {{ s.maxPlayers }} players<template v-if="s.maxWaitlistPlayers != null">
                 ({{ s.maxWaitlistPlayers }} waitlist)
@@ -324,7 +324,7 @@ async function handleSubmit() {
 
           <div class="flex flex-wrap items-center gap-2">
             <AppButton variant="secondary" size="sm" @click="copySingleInvite(s)">
-              <Check v-if="copiedId === s.id" class="h-3.5 w-3.5 text-brand-400" />
+              <Check v-if="copiedId === s.id" class="h-3.5 w-3.5 text-emerald-600 dark:text-brand-400" />
               <Copy v-else class="h-3.5 w-3.5" />
               {{ copiedId === s.id ? 'Copied!' : 'Copy Invite' }}
             </AppButton>
@@ -377,9 +377,9 @@ async function handleSubmit() {
                 label="Saved Court"
                 :options="courtOptions"
               />
-              <p v-if="savedCourts.length === 0" class="text-xs text-slate-400">
+              <p v-if="savedCourts.length === 0" class="text-xs text-slate-500 dark:text-slate-400">
                 No saved courts yet.
-                <NuxtLink to="/courts" class="font-medium text-brand-400 hover:underline">
+                <NuxtLink to="/courts" class="font-medium text-emerald-700 hover:underline dark:text-brand-400">
                   Add a court →
                 </NuxtLink>
               </p>
@@ -394,7 +394,7 @@ async function handleSubmit() {
 
           <div class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Dates &amp; Times ({{ slots.length }})
               </p>
               <AppButton type="button" variant="secondary" size="sm" @click="addSlot">
@@ -407,16 +407,16 @@ async function handleSubmit() {
               <div
                 v-for="(slot, idx) in slots"
                 :key="slot.uid"
-                class="rounded-xl border border-slate-800/90 bg-surface-950/60 p-3.5 space-y-3"
+                class="rounded-xl border border-slate-200/90 bg-slate-50/80 p-3.5 space-y-3 dark:border-slate-800/90 dark:bg-surface-950/60"
               >
                 <div
                   v-if="slots.length > 1"
-                  class="flex items-center justify-between text-xs text-slate-400"
+                  class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400"
                 >
-                  <span class="font-semibold text-slate-300">Slot {{ idx + 1 }}</span>
+                  <span class="font-semibold text-slate-700 dark:text-slate-300">Slot {{ idx + 1 }}</span>
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1 text-rose-400 transition hover:text-rose-300"
+                    class="inline-flex items-center gap-1 text-rose-600 transition hover:text-rose-500 dark:text-rose-400 dark:hover:text-rose-300"
                     @click="removeSlot(slot.uid)"
                   >
                     <Trash2 class="h-3.5 w-3.5" />
