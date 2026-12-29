@@ -24,6 +24,9 @@ coverage/
 playwright-report/
 test-results/
 
+# Internal planning & design docs (keep locally, exclude from public GitHub repo)
+docs/
+
 # OS & editor files
 .DS_Store
 Thumbs.db
