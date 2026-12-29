@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import {
   CalendarPlus,
+  CheckCircle2,
   LayoutDashboard,
+  MapPin,
   UserPlus,
+  Users,
 } from 'lucide-vue-next'
 import type { RsvpStatus, SessionStatus } from '@racketpal/shared'
 
@@ -93,11 +96,86 @@ function myRsvpLabel(s: SessionListItem): string | undefined {
   if (s.myRsvpStatus === 'going') return "You're Going"
   return undefined
 }
+
+const landingHighlights = [
+  {
+    icon: Users,
+    title: 'Fixed Slots & Auto Waitlist',
+    description:
+      'Cap every session to your exact court size. Waitlisted friends auto-promote in FIFO order the moment a spot opens.',
+  },
+  {
+    icon: MapPin,
+    title: 'Saved Courts & Quick Expansion',
+    description:
+      'Save club venues with hall numbers and Google Maps links—add another court on the fly whenever the waitlist grows.',
+  },
+  {
+    icon: CheckCircle2,
+    title: 'WhatsApp Invites & Payment Status',
+    description:
+      'Share one-tap WhatsApp invite links and track Paid or Pending status cleanly in a live Players Dashboard.',
+  },
+] as const
 </script>
 
 <template>
   <div class="space-y-6">
-    <AppCard class="court-hero-accent">
+    <!-- Logged-out Hero Banner with custom badminton court artwork -->
+    <section
+      v-if="!isAuthenticated"
+      class="relative overflow-hidden rounded-2xl border border-emerald-950/15 bg-[#041412] shadow-lg shadow-emerald-950/15 dark:border-slate-800/90 dark:shadow-black/35"
+    >
+      <img
+        src="/images/hero-banner.svg"
+        alt="Indoor badminton court with shuttlecock in flight over the net"
+        class="pointer-events-none absolute inset-0 h-full w-full object-cover object-right select-none"
+      >
+      <div
+        class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#031110]/90 via-[#041715]/50 to-transparent sm:bg-gradient-to-r sm:from-[#031110]/85 sm:via-[#041715]/45 sm:to-transparent"
+      />
+
+      <div class="relative z-10 flex min-h-[300px] flex-col justify-between gap-6 p-6 sm:min-h-[340px] sm:p-8">
+        <div class="max-w-lg">
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-brand-300 ring-1 ring-inset ring-brand-400/35 backdrop-blur-xs"
+          >
+            🏸 Badminton Club Hub
+          </span>
+          <h1 class="mt-3.5 text-2xl font-bold tracking-tight text-white sm:text-4xl sm:leading-[1.12]">
+            Organize badminton games without the group-chat chaos.
+          </h1>
+          <p class="mt-3 text-sm leading-relaxed text-emerald-50/80 sm:text-[15px]">
+            Schedule club matches, manage courts and player limits with an automatic FIFO waitlist, and track Paid or Pending status in one place.
+          </p>
+
+          <div class="mt-6 flex flex-wrap items-center gap-3">
+            <AppButton size="md" @click="openRegister()">
+              <UserPlus class="h-4 w-4" />
+              Create Account
+            </AppButton>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-4 text-xs font-medium text-emerald-100/80">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-1.5 w-1.5 rounded-full bg-brand-400" />
+            Auto FIFO Waitlist
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-1.5 w-1.5 rounded-full bg-brand-400" />
+            Multi-Court Expansion
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-1.5 w-1.5 rounded-full bg-brand-400" />
+            WhatsApp &amp; Payment Tracking
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Logged-in Compact Hero Header -->
+    <AppCard v-else class="court-hero-accent">
       <div class="relative flex flex-wrap items-start justify-between gap-4">
         <div class="max-w-xl">
           <span
@@ -113,7 +191,7 @@ function myRsvpLabel(s: SessionListItem): string | undefined {
           </p>
         </div>
 
-        <div v-if="isAuthenticated && isAdmin" class="flex flex-wrap items-center gap-2">
+        <div v-if="isAdmin" class="flex flex-wrap items-center gap-2">
           <NuxtLink to="/sessions/new">
             <AppButton size="sm">
               <CalendarPlus class="h-4 w-4" />
@@ -121,15 +199,28 @@ function myRsvpLabel(s: SessionListItem): string | undefined {
             </AppButton>
           </NuxtLink>
         </div>
-
-        <div v-else-if="!isAuthenticated" class="flex flex-wrap items-center gap-2">
-          <AppButton size="sm" @click="openRegister()">
-            <UserPlus class="h-4 w-4" />
-            Create Account
-          </AppButton>
-        </div>
       </div>
     </AppCard>
+
+    <div v-if="!isAuthenticated" class="grid gap-4 sm:grid-cols-3">
+      <AppCard v-for="item in landingHighlights" :key="item.title">
+        <div class="space-y-3">
+          <span
+            class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-700 ring-1 ring-inset ring-emerald-500/25 dark:bg-brand-500/15 dark:text-brand-400 dark:ring-brand-500/30"
+          >
+            <component :is="item.icon" class="h-5 w-5" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">
+              {{ item.title }}
+            </h2>
+            <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              {{ item.description }}
+            </p>
+          </div>
+        </div>
+      </AppCard>
+    </div>
 
     <AppCard
       v-if="isAuthenticated"

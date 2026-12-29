@@ -28,7 +28,7 @@ const envSchema = z
     LOCAL_UPLOAD_DIR: z.string().default('./.data/uploads'),
     VAPID_PUBLIC_KEY: z.string().optional().default(''),
     VAPID_PRIVATE_KEY: z.string().optional().default(''),
-    VAPID_SUBJECT: z.string().optional().default('mailto:admin@racketpal.app'),
+    VAPID_SUBJECT: z.string().optional().default('mailto:admin@racketpalhub.com'),
     ENABLE_IN_PROCESS_CRON: z
       .enum(['true', 'false'])
       .default('true')

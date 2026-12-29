@@ -10,30 +10,30 @@
   --color-brand-500: #10b981;
   --color-brand-600: #059669;
   --color-brand-700: #047857;
-  --color-surface-950: #060d14;
-  --color-surface-900: #0d1926;
-  --color-surface-800: #162638;
+  --color-surface-950: #061214;
+  --color-surface-900: #0b1c20;
+  --color-surface-800: #132a30;
   --color-whatsapp: #25d366;
   --color-whatsapp-hover: #1ebe5b;
 }
 
 :root {
-  --rp-bg: #f2f7f4;
+  --rp-bg: #dfeee6;
   --rp-glow-primary: rgba(16, 185, 129, 0.14);
-  --rp-glow-secondary: rgba(14, 165, 233, 0.10);
-  --rp-glow-warm: rgba(245, 158, 11, 0.06);
-  --rp-mesh-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23059669' stroke-opacity='0.085' stroke-width='0.85'%3E%3Cpath d='M0 22 L22 0 L44 22 L22 44 Z'/%3E%3Cpath d='M0 0 L44 44 M44 0 L0 44' stroke-opacity='0.04'/%3E%3C/g%3E%3Ccircle cx='22' cy='22' r='1.15' fill='%23047857' fill-opacity='0.14'/%3E%3Ccircle cx='0' cy='0' r='1' fill='%23047857' fill-opacity='0.12'/%3E%3Ccircle cx='44' cy='0' r='1' fill='%23047857' fill-opacity='0.12'/%3E%3Ccircle cx='0' cy='44' r='1' fill='%23047857' fill-opacity='0.12'/%3E%3Ccircle cx='44' cy='44' r='1' fill='%23047857' fill-opacity='0.12'/%3E%3C/svg%3E");
-  --rp-grain-opacity: 0.032;
+  --rp-glow-secondary: rgba(13, 148, 136, 0.10);
+  --rp-glow-warm: rgba(245, 158, 11, 0.05);
+  --rp-mat-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Ccircle cx='2' cy='2' r='0.7' fill='%23047857' fill-opacity='0.06'/%3E%3Ccircle cx='10' cy='10' r='0.7' fill='%23047857' fill-opacity='0.06'/%3E%3C/svg%3E");
+  --rp-grain-opacity: 0.04;
 }
 
 :root.dark,
 :root[data-theme="dark"] {
-  --rp-bg: #060d14;
-  --rp-glow-primary: rgba(16, 185, 129, 0.16);
-  --rp-glow-secondary: rgba(20, 184, 166, 0.11);
-  --rp-glow-warm: rgba(56, 189, 248, 0.08);
-  --rp-mesh-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%2334d399' stroke-opacity='0.085' stroke-width='0.85'%3E%3Cpath d='M0 22 L22 0 L44 22 L22 44 Z'/%3E%3Cpath d='M0 0 L44 44 M44 0 L0 44' stroke-opacity='0.04'/%3E%3C/g%3E%3Ccircle cx='22' cy='22' r='1.15' fill='%236ee7b7' fill-opacity='0.16'/%3E%3Ccircle cx='0' cy='0' r='1' fill='%236ee7b7' fill-opacity='0.13'/%3E%3Ccircle cx='44' cy='0' r='1' fill='%236ee7b7' fill-opacity='0.13'/%3E%3Ccircle cx='0' cy='44' r='1' fill='%236ee7b7' fill-opacity='0.13'/%3E%3Ccircle cx='44' cy='44' r='1' fill='%236ee7b7' fill-opacity='0.13'/%3E%3C/svg%3E");
-  --rp-grain-opacity: 0.045;
+  --rp-bg: #061314;
+  --rp-glow-primary: rgba(16, 185, 129, 0.19);
+  --rp-glow-secondary: rgba(20, 184, 166, 0.12);
+  --rp-glow-warm: rgba(16, 185, 129, 0.08);
+  --rp-mat-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Ccircle cx='2' cy='2' r='0.7' fill='%236ee7b7' fill-opacity='0.065'/%3E%3Ccircle cx='10' cy='10' r='0.7' fill='%236ee7b7' fill-opacity='0.065'/%3E%3C/svg%3E");
+  --rp-grain-opacity: 0.055;
 }
 
 @layer base {
@@ -46,12 +46,12 @@
     @apply min-h-screen text-slate-900 antialiased transition-colors duration-300 selection:bg-brand-500/25 selection:text-emerald-950 dark:text-slate-100 dark:selection:bg-brand-500/30 dark:selection:text-white;
     background-color: var(--rp-bg);
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, var(--rp-glow-primary), transparent 65%),
-      radial-gradient(ellipse 55% 45% at 100% 10%, var(--rp-glow-secondary), transparent 60%),
-      radial-gradient(ellipse 50% 45% at 0% 85%, var(--rp-glow-warm), transparent 65%),
-      var(--rp-mesh-pattern);
+      radial-gradient(ellipse 85% 55% at 50% -8%, var(--rp-glow-primary), transparent 65%),
+      radial-gradient(ellipse 55% 50% at 100% 15%, var(--rp-glow-secondary), transparent 62%),
+      radial-gradient(ellipse 55% 50% at 0% 88%, var(--rp-glow-warm), transparent 65%),
+      var(--rp-mat-texture);
     background-attachment: fixed, fixed, fixed, fixed;
-    background-size: auto, auto, auto, 44px 44px;
+    background-size: auto, auto, auto, 16px 16px;
   }
 
   button,
@@ -60,16 +60,25 @@
   }
 }
 
-/* Tactile fine court-surface grain overlay */
+/* Full-screen fixed badminton court line markings layer */
+.court-bg-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+/* Tactile synthetic court-mat micro-grain overlay */
 .court-texture-grain {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
   opacity: var(--rp-grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-repeat: repeat;
-  background-size: 180px 180px;
+  background-size: 160px 160px;
 }
 
 /* Decorative badminton court accent for hero cards */

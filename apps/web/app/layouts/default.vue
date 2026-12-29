@@ -132,8 +132,8 @@ async function handleLogout() {
 <template>
   <div
     :class="[
-      'min-h-screen text-slate-900 dark:text-slate-100 sm:pb-8',
-      isAuthenticated ? 'pb-20' : 'pb-8',
+      'flex min-h-screen flex-col text-slate-900 dark:text-slate-100 sm:pb-0',
+      isAuthenticated ? 'pb-16' : 'pb-0',
     ]"
   >
     <header class="sticky top-0 z-20 border-b border-emerald-950/10 bg-white/80 shadow-xs shadow-emerald-950/5 backdrop-blur-md dark:border-slate-800/80 dark:bg-surface-950/80 dark:shadow-none">
@@ -295,9 +295,11 @@ async function handleLogout() {
       </div>
     </header>
 
-    <main class="mx-auto max-w-4xl px-4 py-6">
+    <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
       <slot />
     </main>
+
+    <AppFooter />
 
     <AppModal
       v-model="notifOpen"

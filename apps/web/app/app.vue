@@ -7,6 +7,7 @@ onMounted(() => {
 </script>
 
 <template>
+  <CourtBackground />
   <div class="court-texture-grain" aria-hidden="true" />
   <div class="relative z-10">
     <NuxtLayout>
