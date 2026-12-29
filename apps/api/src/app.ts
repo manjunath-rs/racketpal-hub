@@ -14,12 +14,19 @@ export function createApp() {
     app.set('trust proxy', 1)
   }
 
+  const devLocalOriginPattern = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
+
   app.use(helmet())
   app.use(
     cors({
       origin(origin, callback) {
-        // Allow native mobile clients / curl (no Origin header) and allowlisted web origins
-        if (!origin || allowedCorsOrigins.includes(origin)) {
+        // Allow native mobile clients / curl (no Origin header), allowlisted web origins,
+        // and any localhost/127.0.0.1 port during local development (e.g. when Nuxt uses :3001)
+        if (
+          !origin ||
+          allowedCorsOrigins.includes(origin) ||
+          (env.NODE_ENV === 'development' && devLocalOriginPattern.test(origin))
+        ) {
           callback(null, true)
           return
         }

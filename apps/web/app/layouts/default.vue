@@ -1,5 +1,15 @@
 <script setup lang="ts">
-import { Bell, CheckCheck, Home, LogIn, LogOut, MapPin, Users } from 'lucide-vue-next'
+import {
+  Bell,
+  CheckCheck,
+  ChevronDown,
+  Home,
+  LogIn,
+  LogOut,
+  MapPin,
+  User as UserIcon,
+  Users,
+} from 'lucide-vue-next'
 import { getInitials } from '~/utils/image'
 
 interface UserNotification {
@@ -20,6 +30,8 @@ const { openLogin } = useLoginModal()
 const notifOpen = ref(false)
 const notifLoading = ref(false)
 const notifList = ref<UserNotification[]>([])
+const accountMenuOpen = ref(false)
+const accountMenuRef = ref<HTMLDivElement | null>(null)
 
 function handleVisibilityChange() {
   if (document.visibilityState === 'visible' && isAuthenticated.value) {
@@ -27,14 +39,38 @@ function handleVisibilityChange() {
   }
 }
 
+function handleDocumentPointerDown(event: PointerEvent) {
+  if (!accountMenuOpen.value) return
+  const target = event.target as Node | null
+  if (target && accountMenuRef.value?.contains(target)) return
+  accountMenuOpen.value = false
+}
+
+function handleDocumentKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && accountMenuOpen.value) {
+    accountMenuOpen.value = false
+  }
+}
+
+watch(
+  () => route.fullPath,
+  () => {
+    accountMenuOpen.value = false
+  },
+)
+
 onMounted(() => {
   void fetchMe()
   document.addEventListener('visibilitychange', handleVisibilityChange)
+  document.addEventListener('pointerdown', handleDocumentPointerDown, true)
+  window.addEventListener('keydown', handleDocumentKeydown)
 })
 
 onBeforeUnmount(() => {
   if (import.meta.client) {
     document.removeEventListener('visibilitychange', handleVisibilityChange)
+    document.removeEventListener('pointerdown', handleDocumentPointerDown, true)
+    window.removeEventListener('keydown', handleDocumentKeydown)
   }
 })
 
@@ -86,6 +122,7 @@ async function handleMarkAllRead() {
 }
 
 async function handleLogout() {
+  accountMenuOpen.value = false
   await logout()
   await navigateTo('/')
   openLogin()
@@ -100,90 +137,160 @@ async function handleLogout() {
     ]"
   >
     <header class="sticky top-0 z-20 border-b border-emerald-950/10 bg-white/80 shadow-xs shadow-emerald-950/5 backdrop-blur-md dark:border-slate-800/80 dark:bg-surface-950/80 dark:shadow-none">
-      <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
-        <NuxtLink to="/" class="transition-opacity hover:opacity-90">
+      <div class="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-4">
+        <!-- Left: Brand -->
+        <NuxtLink to="/" class="shrink-0 transition-opacity hover:opacity-90">
           <AppLogo size="md" />
         </NuxtLink>
 
-        <nav
-          v-if="isAuthenticated"
-          class="hidden items-center gap-1 rounded-xl border border-emerald-950/10 bg-slate-100/80 p-1 backdrop-blur-sm dark:border-slate-800/90 dark:bg-surface-900/85 sm:flex"
-          aria-label="Primary navigation"
-        >
-          <NuxtLink
-            v-for="item in navItems"
-            :key="item.to"
-            :to="item.to"
-            :class="[
-              'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold tracking-wide transition',
-              isActive(item.to)
-                ? 'bg-white text-emerald-700 shadow-xs ring-1 ring-emerald-500/20 dark:bg-brand-500/18 dark:text-brand-300 dark:shadow-none dark:ring-brand-500/35'
-                : 'text-slate-600 hover:bg-white/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white',
-            ]"
-          >
-            <component :is="item.icon" class="h-3.5 w-3.5" />
-            <span>{{ item.label }}</span>
-          </NuxtLink>
-        </nav>
-
-        <div class="flex items-center gap-2">
-          <ThemeToggle />
-
+        <!-- Right: Sporty Slanted Athletic Tabs + Compact Utility & Account Controls -->
+        <div class="flex shrink-0 items-center gap-3">
           <template v-if="isAuthenticated">
-            <button
-              type="button"
-              class="relative inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-white"
-              aria-label="Notifications"
-              @click="openNotifications"
+            <nav
+              class="hidden items-center gap-1.5 sm:flex"
+              aria-label="Primary navigation"
             >
-              <Bell class="h-4 w-4" />
-              <span
-                v-if="unreadNotificationCount > 0"
-                class="absolute -right-0.5 -top-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold text-white dark:bg-brand-500 dark:text-slate-950"
+              <NuxtLink
+                v-for="item in navItems"
+                :key="item.to"
+                :to="item.to"
+                :class="[
+                  'group inline-flex -skew-x-10 items-center rounded-[4px] border-l-[3px] px-3 py-1.5 font-logo text-xs font-bold uppercase tracking-wider transition-all duration-150',
+                  isActive(item.to)
+                    ? 'border-emerald-500 bg-emerald-500/14 text-emerald-700 shadow-2xs dark:border-brand-400 dark:bg-brand-500/16 dark:text-brand-300'
+                    : 'border-transparent text-slate-600 hover:border-slate-300 hover:bg-slate-900/5 hover:text-slate-900 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-white/6 dark:hover:text-white',
+                ]"
               >
-                {{ unreadNotificationCount > 9 ? '9+' : unreadNotificationCount }}
-              </span>
-            </button>
-            <NuxtLink
-              to="/profile"
-              :class="[
-                'inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium transition ring-1 ring-inset',
-                isActive('/profile')
-                  ? 'bg-emerald-600/10 text-emerald-700 ring-emerald-600/25 dark:bg-brand-500/15 dark:text-brand-300 dark:ring-brand-500/30'
-                  : 'text-slate-700 ring-transparent hover:bg-slate-900/5 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white',
-              ]"
-              title="View & edit profile"
-            >
-              <span
-                class="inline-flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-emerald-600/25 bg-emerald-500/10 text-[11px] font-bold text-emerald-700 dark:border-slate-700 dark:bg-brand-500/15 dark:text-brand-300"
-              >
-                <img
-                  v-if="user?.avatarUrl"
-                  :src="user.avatarUrl"
-                  :alt="user.name"
-                  class="h-full w-full object-cover"
-                >
-                <span v-else>{{ getInitials(user?.name || 'U') }}</span>
-              </span>
-              <span class="hidden max-w-36 truncate sm:inline">
-                {{ user?.name }}
-              </span>
-              <span
-                v-if="isAdmin"
-                class="hidden rounded-full bg-emerald-600/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:bg-brand-500/20 dark:text-brand-300 sm:inline"
-              >
-                Admin
-              </span>
-            </NuxtLink>
-            <AppButton variant="ghost" size="sm" @click="handleLogout">
-              <LogOut class="h-4 w-4" />
-              <span class="hidden sm:inline">Sign Out</span>
-            </AppButton>
+                <span class="inline-flex skew-x-10 items-center gap-1.5">
+                  <component
+                    :is="item.icon"
+                    :class="[
+                      'h-3.5 w-3.5 transition-colors',
+                      isActive(item.to)
+                        ? 'text-emerald-600 dark:text-brand-400'
+                        : 'text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-200',
+                    ]"
+                  />
+                  <span>{{ item.label }}</span>
+                </span>
+              </NuxtLink>
+            </nav>
+
+            <span
+              class="hidden h-5 w-px bg-slate-200 dark:bg-slate-800 sm:block"
+              aria-hidden="true"
+            />
           </template>
-          <AppButton v-else variant="primary" size="sm" @click="openLogin()">
-            <LogIn class="h-4 w-4" />
-            Sign In
-          </AppButton>
+
+          <div class="flex items-center gap-2">
+            <ThemeToggle />
+
+            <template v-if="isAuthenticated">
+              <button
+                type="button"
+                class="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200/90 bg-white/80 text-slate-600 shadow-2xs backdrop-blur-sm transition hover:border-emerald-500/40 hover:bg-emerald-50/70 hover:text-emerald-700 dark:border-slate-800 dark:bg-surface-900/80 dark:text-slate-300 dark:shadow-none dark:hover:border-brand-500/40 dark:hover:bg-slate-800/80 dark:hover:text-brand-300"
+                aria-label="Notifications"
+                title="Notifications"
+                @click="openNotifications"
+              >
+                <Bell class="h-4 w-4" />
+                <span
+                  v-if="unreadNotificationCount > 0"
+                  class="absolute -right-1 -top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:bg-brand-500 dark:text-slate-950 dark:ring-surface-950"
+                >
+                  {{ unreadNotificationCount > 9 ? '9+' : unreadNotificationCount }}
+                </span>
+              </button>
+
+              <!-- Compact Account Dropdown -->
+              <div ref="accountMenuRef" class="relative">
+                <button
+                  type="button"
+                  class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white/80 pl-1 pr-2 text-xs font-medium text-slate-700 shadow-2xs backdrop-blur-sm transition hover:border-emerald-500/40 hover:bg-emerald-50/70 dark:border-slate-800 dark:bg-surface-900/80 dark:text-slate-200 dark:shadow-none dark:hover:border-brand-500/40 dark:hover:bg-slate-800/80"
+                  aria-haspopup="menu"
+                  :aria-expanded="accountMenuOpen"
+                  aria-label="Account menu"
+                  @click="accountMenuOpen = !accountMenuOpen"
+                >
+                  <span
+                    class="inline-flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-md bg-emerald-500/15 text-[11px] font-bold text-emerald-700 dark:bg-brand-500/20 dark:text-brand-300"
+                  >
+                    <img
+                      v-if="user?.avatarUrl"
+                      :src="user.avatarUrl"
+                      :alt="user.name"
+                      class="h-full w-full object-cover"
+                    >
+                    <span v-else>{{ getInitials(user?.name || 'U') }}</span>
+                  </span>
+                  <ChevronDown
+                    :class="[
+                      'h-3.5 w-3.5 text-slate-400 transition-transform duration-150',
+                      accountMenuOpen ? 'rotate-180 text-emerald-600 dark:text-brand-400' : '',
+                    ]"
+                  />
+                </button>
+
+                <div
+                  v-if="accountMenuOpen"
+                  role="menu"
+                  class="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-xl shadow-slate-900/12 backdrop-blur-md dark:border-slate-800 dark:bg-surface-900/95 dark:shadow-2xl dark:shadow-black/60"
+                >
+                  <div class="border-b border-slate-200/80 px-3 py-2.5 dark:border-slate-800">
+                    <div class="flex items-center justify-between gap-2">
+                      <p class="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                        {{ user?.name }}
+                      </p>
+                      <span
+                        :class="[
+                          'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                          isAdmin
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:bg-brand-500/20 dark:text-brand-300'
+                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+                        ]"
+                      >
+                        {{ isAdmin ? 'Admin' : 'Player' }}
+                      </span>
+                    </div>
+                    <p v-if="user?.email" class="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                      {{ user.email }}
+                    </p>
+                  </div>
+
+                  <div class="py-1">
+                    <NuxtLink
+                      to="/profile"
+                      role="menuitem"
+                      :class="[
+                        'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition',
+                        isActive('/profile')
+                          ? 'bg-emerald-500/12 text-emerald-700 dark:bg-brand-500/15 dark:text-brand-300'
+                          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800/80',
+                      ]"
+                      @click="accountMenuOpen = false"
+                    >
+                      <UserIcon class="h-4 w-4" />
+                      <span>My Profile</span>
+                    </NuxtLink>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-rose-600 transition hover:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/15"
+                      @click="handleLogout"
+                    >
+                      <LogOut class="h-4 w-4" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+            <AppButton v-else variant="primary" size="sm" @click="openLogin()">
+              <LogIn class="h-4 w-4" />
+              Sign In
+            </AppButton>
+          </div>
         </div>
       </div>
     </header>
@@ -257,10 +364,10 @@ async function handleLogout() {
           :key="item.to"
           :to="item.to"
           :class="[
-            'flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold transition',
+            'flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg border text-[11px] font-semibold transition-all',
             isActive(item.to)
-              ? 'bg-emerald-500/12 text-emerald-700 dark:bg-brand-500/15 dark:text-brand-300'
-              : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white',
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-brand-400/30 dark:bg-brand-500/12 dark:text-brand-300'
+              : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white',
           ]"
         >
           <component :is="item.icon" class="h-4 w-4" />
