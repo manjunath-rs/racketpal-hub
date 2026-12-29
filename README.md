@@ -97,3 +97,40 @@ npm run dev
 | `npm run db:migrate` | Apply pending database migrations |
 | `npm run db:seed` | Seed sample users, courts, and sessions for development |
 | `npm run db:studio` | Open Drizzle Studio database viewer |
+
+---
+
+## CI/CD & Production Deployment (`dev` -> `main`)
+
+This repository uses GitHub Actions for continuous integration, release promotion, and automated production deployment to a Hostinger / Linux VPS via SSH + PM2:
+
+1. **Develop on `dev`:** Push changes or merge feature PRs into `dev`.
+2. **Automated CI & Release PR:** [ci.yml](.github/workflows/ci.yml) and [promote-dev-to-main.yml](.github/workflows/promote-dev-to-main.yml) run PostgreSQL migrations, typechecks, Vitest/Supertest suites, and production builds. Once green, GitHub Actions automatically opens or updates a **`🚀 Release: Promote dev to main`** Pull Request.
+3. **Merge to Deploy:** Reviewing and merging that PR into `main` triggers [deploy-production.yml](.github/workflows/deploy-production.yml), which re-verifies the build, connects to your VPS over SSH, runs [scripts/deploy-vps.sh](scripts/deploy-vps.sh), applies Drizzle migrations, reloads `racketpal-api` and `racketpal-web` with PM2 ([ecosystem.config.cjs](ecosystem.config.cjs)), and verifies health endpoints.
+
+### One-Time GitHub Setup
+
+1. Enable PR creation for workflows: **Settings -> Actions -> General -> Workflow permissions -> Allow GitHub Actions to create and approve pull requests**.
+2. Add these secrets under **Settings -> Secrets and variables -> Actions** (or the `production` environment):
+
+| Secret | Example / Description |
+| :--- | :--- |
+| `VPS_HOST` | Server IP or hostname (e.g. `203.0.113.10`) |
+| `VPS_PORT` | SSH port (optional, defaults to `22`) |
+| `VPS_USER` | SSH username on the VPS (e.g. `deploy` or `root`) |
+| `VPS_SSH_KEY` | Private SSH key matching an authorized key on the VPS |
+| `VPS_APP_DIR` | Absolute repo path on the VPS (e.g. `/var/www/racketpalhub`) |
+
+### One-Time VPS Setup
+
+On your Hostinger VPS (with Node.js 20+, PostgreSQL 16+, and PM2 installed):
+
+```bash
+git clone https://github.com/manjunath-rs/racketpal-hub.git /var/www/racketpalhub
+cd /var/www/racketpalhub
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+# Edit both .env files with your production database, secrets, and https://racketpalhub.com URLs
+bash ./scripts/deploy-vps.sh
+```
+
