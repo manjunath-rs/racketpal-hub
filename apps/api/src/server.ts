@@ -3,9 +3,10 @@ import { env } from './config/env.js'
 import { pool } from './db/index.js'
 
 const app = createApp()
+const port = Number(process.env.PORT) || env.API_PORT
 
-const server = app.listen(env.API_PORT, () => {
-  console.log(`[racketpal-api] Express 5 listening on http://localhost:${env.API_PORT}/api/v1`)
+const server = app.listen(port, () => {
+  console.log(`[racketpal-api] Express 5 listening on http://localhost:${port}/api/v1`)
 })
 
 let shuttingDown = false

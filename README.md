@@ -100,37 +100,33 @@ npm run dev
 
 ---
 
-## CI/CD & Production Deployment (`dev` -> `main`)
+## CI/CD & Production Deployment (`dev` -> `main`, Zero SSH Keys)
 
-This repository uses GitHub Actions for continuous integration, release promotion, and automated production deployment to a Hostinger / Linux VPS via SSH + PM2:
+This repository is configured for **Hostinger Business Web Hosting (Node.js Web Apps + GitHub OAuth auto-deploy)** with managed cloud PostgreSQL (**Supabase** or **Neon**)—no SSH keys or Docker required:
 
 1. **Develop on `dev`:** Push changes or merge feature PRs into `dev`.
 2. **Automated CI & Release PR:** [ci.yml](.github/workflows/ci.yml) and [promote-dev-to-main.yml](.github/workflows/promote-dev-to-main.yml) run PostgreSQL migrations, typechecks, Vitest/Supertest suites, and production builds. Once green, GitHub Actions automatically opens or updates a **`🚀 Release: Promote dev to main`** Pull Request.
-3. **Merge to Deploy:** Reviewing and merging that PR into `main` triggers [deploy-production.yml](.github/workflows/deploy-production.yml), which re-verifies the build, connects to your VPS over SSH, runs [scripts/deploy-vps.sh](scripts/deploy-vps.sh), applies Drizzle migrations, reloads `racketpal-api` and `racketpal-web` with PM2 ([ecosystem.config.cjs](ecosystem.config.cjs)), and verifies health endpoints.
+3. **Merge to Auto-Deploy:** Merging that PR into `main` automatically:
+   - Triggers **Hostinger Business Web Hosting** to pull `main`, build, and restart your Node.js Web Apps via GitHub OAuth.
+   - Runs [db-migrate.yml](.github/workflows/db-migrate.yml) to apply any new Drizzle migrations to your production PostgreSQL database.
 
-### One-Time GitHub Setup
+### One-Time GitHub Setup (Only 1 Secret)
 
-1. Enable PR creation for workflows: **Settings -> Actions -> General -> Workflow permissions -> Allow GitHub Actions to create and approve pull requests**.
-2. Add these secrets under **Settings -> Secrets and variables -> Actions** (or the `production` environment):
+1. Enable PR creation for workflows: **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**.
+2. Create an environment named **`production`** under **Settings → Environments**, restrict deployment branches to **`main`**, and add **1 secret**:
 
-| Secret | Example / Description |
+| Secret | Value |
 | :--- | :--- |
-| `VPS_HOST` | Server IP or hostname (e.g. `203.0.113.10`) |
-| `VPS_PORT` | SSH port (optional, defaults to `22`) |
-| `VPS_USER` | SSH username on the VPS (e.g. `deploy` or `root`) |
-| `VPS_SSH_KEY` | Private SSH key matching an authorized key on the VPS |
-| `VPS_APP_DIR` | Absolute repo path on the VPS (e.g. `/var/www/racketpalhub`) |
+| `DATABASE_URL` | Your production PostgreSQL connection URL (Supabase Session Pooler or Neon SSL URL) |
 
-### One-Time VPS Setup
+### Hostinger Business Web Hosting Setup (hPanel)
 
-On your Hostinger VPS (with Node.js 20+, PostgreSQL 16+, and PM2 installed):
+Create two **Node.js Web Apps** connected to this repository's `main` branch via **Import Git Repository (GitHub OAuth)**:
 
-```bash
-git clone https://github.com/manjunath-rs/racketpal-hub.git /var/www/racketpalhub
-cd /var/www/racketpalhub
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env
-# Edit both .env files with your production database, secrets, and https://racketpalhub.com URLs
-bash ./scripts/deploy-vps.sh
-```
+| App | Domain | Build Command | Start Command |
+| :--- | :--- | :--- | :--- |
+| **Web Frontend** | `racketpalhub.com` | `npm run build:web` | `npm run start:web` |
+| **Backend API** | `api.racketpalhub.com` | `npm run build:api` | `npm run start:api` |
+
+Add each app's production environment variables inside Hostinger hPanel (using `apps/web/.env.example` and `apps/api/.env.example` as reference).
 

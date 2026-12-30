@@ -118,7 +118,9 @@ jobs:
               commitLines,
               '',
               '### Deployment Behavior',
-              '- Merging this PR into `main` will automatically run CI verification and deploy **RacketPalHub** to production via SSH + PM2.',
+              '- Merging this PR into `main` will automatically:',
+              '  1. Run production PostgreSQL migrations via `db-migrate.yml` (when `DATABASE_URL` is configured in the `production` environment).',
+              '  2. Trigger **Hostinger Business Web Hosting** GitHub auto-deploy (zero SSH keys required).',
             ].join('\n');
 
             const { data: existingPrs } = await github.rest.pulls.list({
